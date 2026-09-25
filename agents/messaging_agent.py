@@ -2021,6 +2021,20 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
 
     # Finalize → create a pending order (awaiting payment) and send payment instructions
     if action == "place":
+        # A payment for THIS phone's current order is already being checked on-chain
+        # (background thread from the awaiting_payment branch, "verifying" is only
+        # ever True while that check is in flight). Placing a fresh order right now
+        # would supersede the order that check is about to confirm and hand the
+        # customer a second, different payment amount — HANDOFF §34 QA-3: a customer
+        # who sent their shipping address while finance was "checking" got a brand
+        # new $190.11 payment request seconds after already paying $190.01, and the
+        # superseded order's address-collection pointer never recovered cleanly.
+        # Nothing else about the order changed, so just ask them to wait it out.
+        _active_payment = _pending_payments.get(phone)
+        if _active_payment and _active_payment.get("verifying"):
+            return ("One moment, dear — I am still confirming your last payment with "
+                    "finance 🙏 Let's get that settled first, then I will help with "
+                    "anything else.")
         items, _, unpriced = _validate_line_items(line_items, warehouse, at_cost)
         # Defence in depth. The ("place","confirm") block above already escalates
         # and returns, so this should be unreachable — but never build an order
