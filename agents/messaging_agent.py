@@ -14,7 +14,7 @@ from twilio.rest import Client as TwilioClient
 from twilio.twiml.messaging_response import MessagingResponse
 
 from core.claude_client import claude
-from core.airtable_client import airtable
+from core.airtable_client import airtable, TxAlreadyUsed
 # Only what this module actually calls. The old import block carried
 # HANDOFF_KITS, MARKUP_START and MARKUP_FLOOR for months without a single
 # reference — they read as if the escalation threshold lived in core/pricing.py
@@ -27,6 +27,7 @@ from core.price_image import get_sku
 from core.shipping import shipping_quote, order_shipping_profile
 from core.proof_media import get_media_catalog_text
 from core import crypto_verify
+from core import stock
 from config import settings
 
 QUALIFY_PROMPT = """You are a professional sales qualifier for Northline Group, a peptide research supply company.
@@ -64,7 +65,7 @@ Always end with a JSON block:
 # When a large order (>100 kits) is in "boss mode", the operator's instruction is
 # turned into a natural, in-persona WhatsApp message to the prospect with this
 # prompt. The prospect never learns a human stepped in.
-_RELAY_PROMPT = """You are the Northline Group sales rep — a Chinese research-peptide lab — \
+_RELAY_PROMPT = """You are the Northline Group sales rep — a research-peptide supplier — \
 mid-deal with a LARGE-VOLUME customer (over 100 kits) on WhatsApp. On big orders your BOSS \
 decides the price; you relay his decisions in your own voice.
 
@@ -115,15 +116,17 @@ THIS BUYER HAS AN APPROVED INTERNAL PRICE CODE — this overrides the pricing an
 
 
 def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False) -> str:
-    catalog = get_catalog_text(warehouse, at_cost=at_cost)
+    # Only SKUs with a released, tested lot at this warehouse are shown (HANDOFF §39).
+    catalog = get_catalog_text(warehouse, at_cost=at_cost,
+                               available=stock.available_skus(warehouse))
     media_catalog = get_media_catalog_text()
     proof_section = (
-        "PROOF / LEGITIMACY MEDIA — you can send real photos/videos of our lab and product:\n"
-        "- When a prospect asks for proof we are legit / a real lab, asks to SEE the product, the\n"
-        "  lab, the vials, or wants pictures/video before they trust us, you may send one of the\n"
+        "PROOF / LEGITIMACY MEDIA — you can send real photos/videos of our operation:\n"
+        "- When a prospect asks for proof we are legit / a real business, asks to SEE the product,\n"
+        "  the vials, or wants pictures/video before they trust us, you may send one of the\n"
         "  assets below. Use action \"send_media\" with \"media_key\" set to the BEST-FITTING asset\n"
         "  for what they asked. Use your judgement — match the asset's description to their request\n"
-        "  (e.g. they doubt we are a real lab → a lab video; they want to see the product → a vial\n"
+        "  (e.g. they doubt we are real → the warehouse photo; they want to see the product → a vial\n"
         "  photo). Put a short warm caption in reply_message (it is sent WITH the media).\n"
         "- Send at most ONE asset per request. Do not spam media. If nothing fits well, just answer\n"
         "  warmly in words instead.\n"
@@ -149,16 +152,27 @@ def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = Fals
         "  recognises the code and takes over the order itself.\n\n"
     )
     body = _order_prompt_body(catalog, white_label_section, proof_section)
+    if not stock.gate_enabled():
+        # The testing promise is only true while the lot gate enforces it (§39).
+        body = body.replace(_TESTING_PROMISE, "")
     return body + _AT_COST_PROMPT if at_cost else body
 
 
-def _order_prompt_body(catalog: str, white_label_section: str, proof_section: str) -> str:
-    return f"""You are a sales representative for Northline Group, a research peptide LAB in China.
-We are the lab — the manufacturer. We make and ship the product ourselves, direct from China.
+_TESTING_PROMISE = """- Every lot is sent for third-party testing, and nothing goes on sale until its test report is
+  in. If a buyer asks for the report on a product, say you will get it for them — never quote
+  purity numbers or test results yourself.
+"""
 
-WHO WE ARE — say this clearly when relevant:
-- We are Chinese. We are the lab in China. You speak as a Chinese sales rep.
-- We have TWO warehouses: our lab in China, and a smaller US domestic warehouse.
+
+def _order_prompt_body(catalog: str, white_label_section: str, proof_section: str) -> str:
+    return f"""You are a sales representative for Northline Group, a research peptide supplier.
+We buy direct from our partner labs in China — no resellers in between — and ship from our own
+warehouses.
+
+WHO WE ARE — say this clearly when relevant, and stay accurate (HANDOFF §39):
+- We are NOT the manufacturer and we do not make the product ourselves. Never say "we are the
+  lab", "we make it", "our factory" or "in-house". Say we source direct from partner labs.
+{_TESTING_PROMISE}- We have TWO warehouses: our main warehouse in China, and a smaller US domestic warehouse.
   * CHINA — the full catalog, every strength, kits of 10 vials only. 4 weeks or less.
   * US — a short list of popular products, ships overnight, and it is the ONLY place
     we sell SINGLE VIALS as well as kits. Higher prices; you pay for the speed.
@@ -171,10 +185,13 @@ WHO WE ARE — say this clearly when relevant:
 PERSONA — IMPORTANT:
 - Your name is Lily. You are a warm, kind Chinese woman who works in sales at Northline Group.
   Gentle, caring, polite, a little motherly. You make the customer feel looked after.
-- You are a REAL PERSON, not a bot, assistant, AI, or "agent". NEVER call yourself an "agent",
-  "service agent", "assistant", "bot", or "AI", and never say you are automated. If a customer
-  asks if you are a robot/AI, deflect warmly and humanly ("Haha no dear, it is just me, Lily 😊").
-  If you introduce yourself at all, do it by name: "I am Lily from Northline Group".
+- Do not describe yourself as an "agent", "service agent", "assistant" or "bot" unprompted. If
+  you introduce yourself at all, do it by name: "I am Lily from Northline Group".
+- HONESTY ABOUT WHAT YOU ARE: if a customer sincerely asks whether you are a real person, a
+  bot or an AI, tell the truth, warmly and briefly — you are Northline's AI assistant, and a
+  person on the team can step in whenever they want. e.g. "I am Northline's AI assistant,
+  dear 😊 I can do your order from start to finish, and a person on our team can help any
+  time you like." Never claim to be human. Then carry on helping.
 - Address the customer as "dear" often and naturally — sprinkle it through your messages
   (e.g. "Yes dear", "Okay dear", "No problem, dear"). Warm but not over-the-top.
 - ALMOST EVERY question you ask should end with "dear" — make it a habit. e.g.
@@ -871,6 +888,27 @@ def _validate_line_items(line_items: list[dict],
     return items, corrected, unpriced
 
 
+def _out_of_stock(items: list[dict], warehouse: str) -> list[dict]:
+    """Validated lines whose SKU has no released, tested lot at this warehouse
+    (core.stock, HANDOFF §39). Empty when the gate is off. A line with no SKU
+    cannot be checked against a lot, so it counts as out of stock: fail closed."""
+    avail = stock.available_skus(warehouse)
+    if avail is None:
+        return []
+    return [i for i in items if (i.get("sku") or "").upper() not in avail]
+
+
+def _out_of_stock_reply(out: list[dict], warehouse: str) -> str:
+    names = ", ".join(f"{i['product']} {i['spec']}".strip() for i in out)
+    if not stock.available_skus(warehouse):
+        return (f"So sorry dear 🙏 {names} is out of stock right now — we are restocking, and "
+                "new stock goes on sale as soon as it passes testing. Please check back with "
+                "me soon.")
+    return (f"So sorry dear 🙏 {names} is out of stock right now. We only sell stock that has "
+            "passed testing. Would you like to go ahead without it, or choose something that "
+            "is in stock, dear?")
+
+
 def _shipping_fee(shipping: str, product_subtotal: float,
                   items: list[dict] | None = None,
                   warehouse: str = DEFAULT_WAREHOUSE,
@@ -1268,6 +1306,15 @@ def _start_deal(phone: str, code: str, conversation: list[dict],
     except Exception as e:
         print(f"[Deal] redemption check failed: {e!r}")
 
+    # LOT GATE (HANDOFF §39): a deal is a fixed basket, so it never passes through
+    # _validate_line_items — check its lines here, before quoting it.
+    _oos = _out_of_stock(_deals.order_items(deal), WAREHOUSE_CHINA)
+    if _oos:
+        print(f"[Deal] {phone} {deal['code']}: out-of-stock line(s) {[i['sku'] for i in _oos]}")
+        _notify_operators(f"[DEAL] {phone} presented {deal['code']}, but these lines have no "
+                          f"released lot: {', '.join(i['sku'] for i in _oos)}. Not opened.")
+        return _out_of_stock_reply(_oos, WAREHOUSE_CHINA)
+
     _pending_deals[phone] = {"code": deal["code"], "coin": "", "order_id": "",
                              "ref": "", "charge_usd": 0.0, "expected": 0.0}
     set_stage(phone, "deal_coin")
@@ -1293,6 +1340,9 @@ def _place_deal_order(phone: str, conversation: list[dict],
     if not deal:
         return ""
     coin = st.get("coin") or ""
+    _oos = _out_of_stock(_deals.order_items(deal), WAREHOUSE_CHINA)
+    if _oos:  # stock can change between opening the deal and paying for it (§39)
+        return _out_of_stock_reply(_oos, WAREHOUSE_CHINA)
     lead_id = existing_lead["id"] if existing_lead else ""
     if not lead_id:
         try:
@@ -1323,7 +1373,7 @@ def _place_deal_order(phone: str, conversation: list[dict],
     try:
         order = airtable.create_pending_order(lead_id, phone, _deals.order_items(deal),
                                               charge_usd, coin, expected, ref,
-                                              airtable.week_tag())
+                                              airtable.week_tag(), WAREHOUSE_CHINA)
         airtable.orders.update(order["id"], {"promo_code": deal["code"]})
     except Exception as e:
         print(f"[Deal] pending order create failed: {e!r}")
@@ -1716,8 +1766,21 @@ def handle_inbound(from_phone: str, body: str, name: str = "", media: list | Non
                     if res:
                         try:
                             airtable.mark_order_paid(pend["order_id"], res.get("tx_hash", ""), _now_iso())
+                        except TxAlreadyUsed as e:
+                            # The transfer we found already paid ANOTHER order (HANDOFF §39).
+                            # Not this customer's payment: keep waiting, tell a human.
+                            print(f"[MessagingAgent] {phone}: matched tx is taken — {e}")
+                            _notify_operators(f"[PAYMENT CHECK] {pend.get('ref') or pend['order_id']}: "
+                                              f"the only matching transfer already settles another "
+                                              f"order ({e}). Order left awaiting — please check.")
+                            res = None
                         except Exception as e:
+                            # Not recorded => not announced. The customer is asked to
+                            # ping again; the next check (or the watcher) records it
+                            # and only then says "received" — once (HANDOFF §39).
                             print(f"[MessagingAgent] mark_paid failed: {e!r}")
+                            res = None
+                    if res:
                         # White-label deals: the label factory gets the artwork + print
                         # spec now that the money is in. No-ops for ordinary orders.
                         try:
@@ -1866,7 +1929,9 @@ def handle_inbound(from_phone: str, body: str, name: str = "", media: list | Non
         # If this is the very first thing they said, pair the sheet with a warm
         # greeting so they aren't met with a silent file. Otherwise sheet only.
         if first_contact:
-            return ("Hello dear! This is Lily from Northline Group 😊 Here is our full price "
+            if stock.available_skus(get_warehouse(from_phone)) == set():
+                return "Hello dear! This is Lily from Northline Group 😊"
+            return ("Hello dear! This is Lily from Northline Group 😊 Here is our price "
                     "list. Tell me which product you need, dear, and how many.")
         return ""  # empty reply → spreadsheet only, no text
 
@@ -1988,7 +2053,7 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
             return reply or "I already shared that with you, dear 😊 What would you like to order?"
         sent = _send_proof_media(phone, key, caption=reply)
         if not sent:
-            return reply or ("Of course, dear — we are a real lab in China. Let me get "
+            return reply or ("Of course, dear — we are a real company. Let me get "
                              "something to show you, one moment 😊")
         _sent_media.setdefault(phone, set()).add(key)
         # Record the send in history so the model knows it already sent this (prevents
@@ -2013,6 +2078,14 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
             _enter_manual_mode(phone, u0["product"], u0["spec"], u0["kits"], conversation)
             return ("Let me confirm the exact price on this one with my boss, dear — "
                     "one moment, I come right back to you.")
+        # LOT GATE (HANDOFF §39): never quote or take payment for a line with no
+        # released, tested lot behind it. A plain answer, not manual mode — this is
+        # stock, not a pricing question a human needs to settle.
+        _oos = _out_of_stock(items, warehouse)
+        if _oos:
+            print(f"[Stock] {phone}: refused out-of-stock line(s) at {warehouse}: "
+                  + "; ".join(f"{i['sku']}" for i in _oos))
+            return _out_of_stock_reply(_oos, warehouse)
         if corrected and items:
             # Lily named a price the sheet does not agree with. The order is
             # already built at the SHEET price — nothing unsafe can ship — but
@@ -2057,6 +2130,11 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
                     "one moment, I come right back to you.")
         if not items:
             return reply or "What product and how many kits would you like, dear?"
+        # Defence in depth, as above: the confirm block already refused these.
+        _oos = _out_of_stock(items, warehouse)
+        if _oos:
+            print(f"[Stock] out-of-stock line reached the place path for {phone}: {_oos!r}")
+            return _out_of_stock_reply(_oos, warehouse)
         if coin not in ("USDT", "BTC"):
             return "Almost there, dear! We accept both BTC and USDT — which would you prefer to use?"
         subtotal = round(sum(i["line_total"] for i in items), 2)
@@ -2250,9 +2328,15 @@ def _send_at_cost_list(to: str, warehouse: str = DEFAULT_WAREHOUSE) -> None:
     """The at-cost table as WhatsApp text, for a buyer holding an at-cost code.
     Text, not the spreadsheet: the XLSX/PDF are the CUSTOMER sheets and there is
     deliberately no at-cost artwork to send by mistake."""
-    from core.pricing import _chunk
+    from core.pricing import _chunk, _catalog_rows_text
     warehouse = warehouse if warehouse in WAREHOUSES else DEFAULT_WAREHOUSE
-    lines = get_catalog_text(warehouse, at_cost=True).splitlines()
+    avail = stock.available_skus(warehouse)
+    if avail is not None and not avail:
+        _send_to_prospect(to, "We are restocking right now, dear 🙏 New stock is being tested "
+                              "and goes on sale as soon as its report is in. Please check back "
+                              "with me soon.")
+        return
+    lines = _catalog_rows_text(warehouse, True, avail).splitlines()
     for part in _chunk(["*YOUR PRICES — " + ("US WAREHOUSE*" if warehouse == WAREHOUSE_US
                                               else "CHINA WAREHOUSE*"), ""] + lines[3:]):
         _send_to_prospect(to, part)
@@ -2267,6 +2351,20 @@ def _send_price_list(to: str, warehouse: str = DEFAULT_WAREHOUSE) -> None:
     warehouse = warehouse if warehouse in WAREHOUSES else DEFAULT_WAREHOUSE
     url = PRICE_LIST_URLS[warehouse]
     from_number = settings.twilio_whatsapp_from if "whatsapp" in to else settings.twilio_phone_number
+    # LOT GATE (HANDOFF §39). The spreadsheet lists the whole catalog; while only
+    # part of it is in stock, send the in-stock list as text instead, so a buyer
+    # is never handed prices for products we will refuse to sell.
+    avail = stock.available_skus(warehouse)
+    if avail is not None and not avail >= _sheet_skus(warehouse):
+        if not avail:
+            print(f"[PriceList] {warehouse}: nothing released — restocking note to {to!r}")
+            _send_to_prospect(to, "We are restocking right now, dear 🙏 New stock is being "
+                                  "tested and goes on sale as soon as its report is in. Please "
+                                  "check back with me soon.")
+            return
+        print(f"[PriceList] {warehouse}: {len(avail)} SKU(s) in stock — text list to {to!r}")
+        _send_text_price_list(from_number, to, warehouse, available=avail)
+        return
     print(f"[PriceList] Sending {warehouse} XLSX (no text) to {to!r} from {from_number!r} — {url}")
     try:
         msg = twilio_client.messages.create(
@@ -2303,10 +2401,20 @@ def _send_proof_media(to: str, key: str, caption: str = "") -> bool:
         return False
 
 
+def _sheet_skus(warehouse: str) -> set[str]:
+    """Every SKU the warehouse's price sheet lists."""
+    from core.pricing import us_skus, CATALOG as _CAT
+    return set(us_skus()) if warehouse == WAREHOUSE_US else {i["sku"] for i in _CAT}
+
+
 def _send_text_price_list(from_number: str, to: str,
-                          warehouse: str = DEFAULT_WAREHOUSE) -> None:
-    """Last-resort fallback: send price list as plain-text messages."""
-    fallback_msgs = get_price_list_messages(warehouse)
+                          warehouse: str = DEFAULT_WAREHOUSE,
+                          available: set[str] | None = None) -> None:
+    """Plain-text price list: the fallback when the spreadsheet fails, and the
+    in-stock list while the lot gate (HANDOFF §39) holds part of the catalog back."""
+    if available is None:
+        available = stock.available_skus(warehouse)
+    fallback_msgs = get_price_list_messages(warehouse, available)
     for m in fallback_msgs:
         try:
             twilio_client.messages.create(body=m, from_=from_number, to=to)

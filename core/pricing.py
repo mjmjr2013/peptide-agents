@@ -226,7 +226,8 @@ def us_skus() -> list[str]:
 
 # ── Prompt text ──────────────────────────────────────────────────────────────
 
-def get_catalog_text(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False) -> str:
+def get_catalog_text(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False,
+                     available: set[str] | None = None) -> str:
     """The pricing table injected into Lily's prompt.
 
     China: all three tier prices per row, because Lily may now quote the
@@ -238,11 +239,43 @@ def get_catalog_text(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False) 
     same as the warehouse's normal one, so a China-only SKU is still absent
     from the US table: the code changes the price, never what a warehouse
     stocks.
+
+    `available` (HANDOFF §39) is the set of SKUs with a released, tested lot at
+    this warehouse (core.stock). When given, only those rows are listed and the
+    table says plainly that everything else is out of stock — Lily cannot sell
+    what she is not shown, and the order path refuses it anyway. None (the
+    default, and the value when LOT_GATE=off) lists the whole sheet as before.
     """
+    if available is not None:
+        return _stock_header(warehouse, available) + _catalog_rows_text(
+            warehouse, at_cost, {s.upper() for s in available})
+    return _catalog_rows_text(warehouse, at_cost, None)
+
+
+def _stock_header(warehouse: str, available: set[str]) -> str:
+    where = "US" if warehouse == WAREHOUSE_US else "CHINA"
+    if not available:
+        return (f"STOCK — {where} WAREHOUSE: NOTHING IS IN STOCK RIGHT NOW. New stock is being "
+                "tested and nothing goes on sale until its test report is in. Do NOT quote "
+                "prices, do NOT send the price list and do NOT take an order. Tell the buyer "
+                "warmly that we are restocking, that new stock is being tested, and to check "
+                "back with you soon.\n\n")
+    return (f"STOCK — {where} WAREHOUSE: ONLY the products listed below are in stock and can "
+            "be ordered. Every other product, including anything on the full price sheet that "
+            "is not below, is OUT OF STOCK right now: say so plainly, never quote it and never "
+            "put it on an order. We only sell stock whose lot has passed third-party testing.\n\n")
+
+
+def _catalog_rows_text(warehouse: str, at_cost: bool, keep: set[str] | None) -> str:
+    def ok(sku: str) -> bool:
+        return keep is None or sku.upper() in keep
+
     if at_cost and warehouse == WAREHOUSE_US:
         lines = ["US WAREHOUSE — INTERNAL AT-COST PRICES. One price at any quantity.",
                  "Product | Per vial | Per kit (10 vials)", "-" * 62]
         for r in US_CATALOG:
+            if not ok(r["sku"]):
+                continue
             c = _COST_BY_SKU[r["sku"]]
             lines.append(f"{r['sheet_label']} | ${c / 10:.2f} | ${c:.2f}")
         return "\n".join(lines)
@@ -251,6 +284,8 @@ def get_catalog_text(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False) 
                  "any quantity, no tiers.",
                  "Product | Spec | Per kit", "-" * 60]
         for item in CATALOG:
+            if not ok(item["sku"]):
+                continue
             lines.append(f"{item['product']} | {item['spec']} | ${float(item['cost']):.2f}")
         return "\n".join(lines)
 
@@ -258,12 +293,16 @@ def get_catalog_text(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False) 
         lines = ["US WAREHOUSE — one price at any quantity. Single vials available.",
                  "Product | Per vial | Per kit (10 vials)", "-" * 62]
         for r in US_CATALOG:
+            if not ok(r["sku"]):
+                continue
             lines.append(f"{r['sheet_label']} | ${int(r['vial_price'])} | ${int(r['kit_price'])}")
         return "\n".join(lines)
 
     lines = ["CHINA WAREHOUSE — price per kit (10 vials), by TOTAL kits on the order.",
              "Product | Spec | 1-24 kits | 25-99 kits | 100+ kits", "-" * 76]
     for item in CATALOG:
+        if not ok(item["sku"]):
+            continue
         row = _ROWS[item["sku"]]
         lines.append(f"{item['product']} | {item['spec']} | "
                      f"${int(row[4])} | ${int(row[5])} | ${int(row[6])}")
@@ -283,7 +322,8 @@ def _chunk(lines: list[str], limit: int = 1400) -> list[str]:
     return out
 
 
-def build_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE) -> list[str]:
+def build_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE,
+                              available: set[str] | None = None) -> list[str]:
     """The price list as WhatsApp text, for when the spreadsheet fails to send.
 
     GENERATED, not hand-written. The old version was a 170-line literal that had
@@ -291,14 +331,24 @@ def build_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE) -> list[str]:
     the same class of bug as the stale served sheets in HANDOFF §30b. Building it
     from price_sheets means the fallback can never quote a price the sheet does
     not.
+
+    `available` (HANDOFF §39): only these SKUs are listed, under an "in stock
+    now" heading. None lists the whole sheet.
     """
+    keep = None if available is None else {s.upper() for s in available}
+
+    def ok(sku: str) -> bool:
+        return keep is None or sku.upper() in keep
+
     if warehouse == WAREHOUSE_US:
         head = ["*NORTHLINE GROUP — US WAREHOUSE*",
                 "US domestic stock • express shipping • $30 flat",
                 "Price per vial / per kit of 10", ""]
         body = [f"*{r['sheet_label']}* — ${int(r['vial_price'])}/vial | "
-                f"${int(r['kit_price'])}/kit" for r in US_CATALOG]
+                f"${int(r['kit_price'])}/kit" for r in US_CATALOG if ok(r["sku"])]
         tail = ["", "Reply with a product name to order. 🧬"]
+        if keep is not None:
+            head[1:1] = ["*In stock now* — every lot tested before it goes on sale"]
         return _chunk(head + body + tail)
 
     head = ["*NORTHLINE GROUP — PRICE LIST*",
@@ -306,16 +356,21 @@ def build_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE) -> list[str]:
             "25+ kits and 100+ kits are priced lower — just ask.", ""]
     grouped: dict[str, list[tuple[str, float]]] = {}
     for item in CATALOG:
+        if not ok(item["sku"]):
+            continue
         grouped.setdefault(item["product"], []).append(
             (item["spec"].replace(" x10", ""), _ROWS[item["sku"]][4]))
     body = [f"*{p}* " + " | ".join(f"{spec} ${int(price)}" for spec, price in rows)
             for p, rows in grouped.items()]
     tail = ["", "Reply with a product name for a quote, or to place an order. 🧬"]
+    if keep is not None:
+        head[1:1] = ["*In stock now* — every lot tested before it goes on sale"]
     return _chunk(head + body + tail)
 
 
-def get_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE) -> list[str]:
-    return build_price_list_messages(warehouse)
+def get_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE,
+                            available: set[str] | None = None) -> list[str]:
+    return build_price_list_messages(warehouse, available)
 
 
 PRICE_LIST_MESSAGES = build_price_list_messages(WAREHOUSE_CHINA)

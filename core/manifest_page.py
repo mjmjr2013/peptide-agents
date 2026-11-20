@@ -46,7 +46,9 @@ def _sku_rows(pkg: dict) -> str:
         kits = r["kits"]
         body.append(
             '<tr>'
-            f'<td class="c-sku">{escape(r["sku"])}</td>'
+            f'<td class="c-sku">{escape(r["sku"])}'
+            + (f'<div class="lot">Lot {escape(r["lot"])}</div>' if r.get("lot") else '')
+            + '</td>'
             f'<td class="c-name">{escape(r["label_text"])}</td>'
             f'<td class="c-size">{escape(r["strength"])}</td>'
             f'<td class="c-kits">{kits}</td>'
@@ -248,6 +250,7 @@ CSS = """
   .sheet td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:middle}
   .sheet tr:last-child td{border-bottom:0}
   .c-sku{width:14%;font-weight:700;font-size:14px}
+  .lot{font-size:11px;font-weight:600;color:#1f4e79;margin-top:2px}
   .c-name{width:32%;color:#374151;font-size:14px;word-break:break-word}
   .c-size{width:13%;font-weight:800;font-size:19px;color:var(--navy);text-align:center}
   .sheet th.c-size,.sheet th.c-kits{text-align:center}

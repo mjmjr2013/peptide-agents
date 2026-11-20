@@ -8,7 +8,8 @@ load_dotenv(Path(__file__).parent.parent / ".env", override=True)
 class Settings:
     # Anthropic
     anthropic_api_key: str = os.environ["ANTHROPIC_API_KEY"]
-    claude_model: str = "claude-opus-4-7"
+    # Overridable so a retired model ID can be swapped in Railway without a deploy.
+    claude_model: str = os.environ.get("CLAUDE_MODEL", "").strip() or "claude-opus-4-7"
 
     # Airtable
     airtable_api_key: str = os.environ.get("AIRTABLE_API_KEY", "")
@@ -201,6 +202,32 @@ class Settings:
     # A real buyer closing an order uses 10–30 messages; past the cap Lily sends a
     # canned time-aware excuse (no Claude call) and ops get an alert email.
     agent_daily_msg_cap: int = int(os.environ.get("AGENT_DAILY_MSG_CAP", "50"))
+
+    # ── Restart safeguards (HANDOFF §39, 2026-11-19) ─────────────────────────
+    # LOT GATE. A SKU is sellable at a warehouse only while the Airtable `Lots`
+    # table holds a RELEASED lot for it there, with a test report (COA) attached.
+    # Written after a replacement lab's shipment tested fake: nothing in the
+    # system would have stopped Lily selling it. "off" turns the gate off
+    # entirely (every priced SKU sellable, the pre-§39 behaviour) — an escape
+    # hatch, not a mode to run in.
+    lot_gate: bool = os.environ.get("LOT_GATE", "on").strip().lower() not in ("0", "off", "false", "no")
+
+    # An order still `awaiting` payment this many days after it was created is
+    # expired (payment_status -> failed) by the payment watcher, unless it was
+    # flagged for manual payment review. Old quotes otherwise sit in the matcher
+    # forever, holding their amounts and muddying matches for new payments.
+    awaiting_order_max_age_days: float = float(os.environ.get("AWAITING_ORDER_MAX_AGE_DAYS", "14"))
+
+    # When Jason's nightly warehouse fee becomes due: "paid" (the customer paid —
+    # §32, the original choice and still the default) or "shipped" (tracking has
+    # been sent to the customer). A business decision, so it is a setting.
+    payout_trigger: str = os.environ.get("PAYOUT_TRIGGER", "paid").strip().lower()
+
+    # Twilio webhook signature check on /sms and /voice. "log" (default) checks
+    # every request and logs the result but never rejects; "enforce" returns 403
+    # on a bad signature; "off" skips it. Start on log: a URL mismatch behind
+    # Railway's proxy would otherwise drop every real inbound message.
+    twilio_signature_mode: str = os.environ.get("TWILIO_SIGNATURE_MODE", "log").strip().lower()
 
     # Business
     company_name: str = os.environ.get("COMPANY_NAME", "PeptideCo")

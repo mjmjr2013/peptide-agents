@@ -107,7 +107,7 @@ def _order_items(order: dict, fetch_items) -> list[dict]:
         if kits <= 0:
             continue
         out.append({"sku": f.get("supplier_sku") or "", "product": f.get("product", ""),
-                    "spec": f.get("spec", ""), "kits": kits})
+                    "spec": f.get("spec", ""), "kits": kits, "lot": f.get("lot") or ""})
     return out
 
 
@@ -481,6 +481,13 @@ def order_view(order: dict, fetch_items) -> dict:
         print(f"[manifest] split failed for {f.get('order_ref')}: {e!r}")
         packages = []
 
+    # Released lot(s) recorded on each order item when the order was taken
+    # (HANDOFF §39), so the crew packs from the lot the order was sold against.
+    lot_by_sku = {}
+    for i in items:
+        if i.get("lot") and i.get("sku"):
+            lot_by_sku[i["sku"].upper()] = i["lot"]
+
     def row(sku, product, spec, kits):
         item = catalog.get(sku) if sku else None
         if item is None:
@@ -492,6 +499,7 @@ def order_view(order: dict, fetch_items) -> dict:
             "strength": _strength_of(item, spec or (item.spec if item else "")),
             "kits": kits,
             "label_url": (f"/static/labels/{path.name}" if path else None),
+            "lot": lot_by_sku.get((item.sku if item else (sku or "")).upper(), ""),
         }
 
     views = []

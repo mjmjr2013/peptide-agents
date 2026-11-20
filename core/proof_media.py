@@ -12,7 +12,7 @@ Files live in  static/proof/  and are described in  static/proof/manifest.json:
 
     [
       {"key": "lab_tour",     "file": "lab_tour.mp4",     "type": "video",
-       "description": "Walkthrough video of our lab with today's paper/date shown — best general proof we are a real lab."},
+       "description": "Walkthrough of our partner lab — send when a prospect asks where the product is made."},
       {"key": "vials_closeup","file": "vials_closeup.jpg", "type": "image",
        "description": "Close-up photo of finished peptide vials — good when they ask to see the actual product."}
     ]

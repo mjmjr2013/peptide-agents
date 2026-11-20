@@ -19,7 +19,7 @@ import json
 from datetime import datetime, timezone
 
 from config import settings
-from core.airtable_client import airtable
+from core.airtable_client import airtable, TxAlreadyUsed
 from core import crypto_verify
 
 _CONFIRM_MSG = ("Okay dear, finance has confirmed — payment received! 🎉 Thank you so "
@@ -83,6 +83,77 @@ def _flag_for_review(order: dict, near: dict) -> None:
     print(f"[PayWatch] FLAGGED {ref} for review: got {amt} {coin} vs expected {exp}")
 
 
+def _flag_tx_taken(order: dict, res: dict, why: str) -> None:
+    """The only transfer matching this order already settles a different order."""
+    f = order["fields"]
+    ref = f.get("order_ref", "?")
+    body = (f"Order {ref} ({f.get('expected_amount')} {f.get('coin')}) matched transfer "
+            f"{res.get('tx_hash', '')}, but that transfer is already the payment of record on "
+            f"another order ({why}). One payment cannot settle two orders, so {ref} was left "
+            f"awaiting. Check both orders in Airtable. This order is now flagged so you will "
+            f"not be emailed about it again.\n")
+    try:
+        from agents.weekly_report import _send_email
+        _send_email(f"⚠️ Payment matched twice — {ref}", body, [])
+    except Exception as e:
+        print(f"[PayWatch] tx-taken email failed: {e!r}")
+    try:
+        airtable.update_order(order["id"], payment_flagged=True)
+    except Exception as e:
+        print(f"[PayWatch] flag write failed: {e!r}")
+
+
+def _age_days(order: dict, now: datetime | None = None) -> float | None:
+    try:
+        made = datetime.fromisoformat(order["createdTime"].replace("Z", "+00:00"))
+    except Exception:
+        return None
+    return ((now or datetime.now(timezone.utc)) - made).total_seconds() / 86400
+
+
+def should_expire(order: dict, max_age_days: float, now: datetime | None = None) -> bool:
+    """An awaiting order this watcher has checked on-chain and found unpaid, older
+    than the limit, and not waiting on a human's payment review (HANDOFF §39).
+    No createdTime means we cannot know its age: never expire it."""
+    if max_age_days <= 0 or order["fields"].get("payment_flagged"):
+        return False
+    age = _age_days(order, now)
+    return age is not None and age > max_age_days
+
+
+def _expire(order: dict, address: str, since: float) -> bool:
+    """Expire one stale quote — but only on proof, never on silence.
+
+    1. The chain scan must provably reach back to the order's creation
+       (crypto_verify.scan_covers). None from the verifier can also mean an
+       outage, a rate limit, or a payment older than the latest page.
+    2. The record is re-read: if anything marked it paid (the reactive check,
+       a human) since this cycle fetched it, it is left alone.
+    """
+    f = order["fields"]
+    coin = (f.get("coin") or "").upper()
+    try:
+        if not crypto_verify.scan_covers(coin, address, since):
+            print(f"[PayWatch] {f.get('order_ref')} is stale but the chain scan does not "
+                  f"reach back to it — NOT expired; check it by hand (tools/restart_audit.py)")
+            return False
+        fresh = airtable.orders.get(order["id"])
+        if (fresh.get("fields", {}).get("payment_status") or "") != "awaiting" \
+                or fresh.get("fields", {}).get("payment_flagged"):
+            return False
+    except Exception as e:
+        print(f"[PayWatch] expire check for {f.get('order_ref')} failed: {e!r} — not expired")
+        return False
+    try:
+        airtable.orders.update(order["id"], {"payment_status": "failed"})
+    except Exception as e:
+        print(f"[PayWatch] expire {f.get('order_ref')} failed: {e!r}")
+        return False
+    print(f"[PayWatch] EXPIRED {f.get('order_ref')}: unpaid {f.get('expected_amount')} "
+          f"{f.get('coin')} quote older than {settings.awaiting_order_max_age_days:g} days")
+    return True
+
+
 def check_awaiting_payments() -> dict:
     """One watcher cycle. Returns counts for the scheduler log."""
     from agents.messaging_agent import _wallet_address, set_stage, _pending_payments
@@ -92,6 +163,7 @@ def check_awaiting_payments() -> dict:
         print(f"[PayWatch] airtable fetch failed: {e!r}")
         return {"awaiting": 0, "paid": 0}
     paid = 0
+    expired = 0
     for o in awaiting:
         f = o["fields"]
         coin = (f.get("coin") or "").upper()
@@ -123,11 +195,25 @@ def check_awaiting_payments() -> dict:
                     near = None
                 if near:
                     _flag_for_review(o, near)
+                    o["fields"]["payment_flagged"] = True
+            # STALE QUOTES (HANDOFF §39). Checked on-chain just now and still unpaid,
+            # and older than AWAITING_ORDER_MAX_AGE_DAYS: expire it, so it stops
+            # holding its amount and stops widening the cross-order guard for new
+            # payments. A flagged order waits for its human review instead.
+            if should_expire(o, settings.awaiting_order_max_age_days):
+                expired += _expire(o, _wallet_address(coin), since)
             continue
         print(f"[PayWatch] MATCH {f.get('order_ref')}: {res['amount']} {coin} tx={res['tx_hash'][:20]}…")
         try:
             airtable.mark_order_paid(o["id"], res.get("tx_hash", ""),
                                      datetime.now(timezone.utc).isoformat())
+        except TxAlreadyUsed as e:
+            # The matching transfer already settles another order (HANDOFF §39).
+            # Leave this one awaiting and put it in front of a human once.
+            print(f"[PayWatch] {f.get('order_ref')}: matched tx is taken — {e}")
+            if not f.get("payment_flagged"):
+                _flag_tx_taken(o, res, str(e))
+            continue
         except Exception as e:
             print(f"[PayWatch] mark_paid failed: {e!r}")
             continue
@@ -152,7 +238,7 @@ def check_awaiting_payments() -> dict:
                 "ref": f.get("order_ref", ""),
             }
             _notify_paid(phone)
-    return {"awaiting": len(awaiting), "paid": paid}
+    return {"awaiting": len(awaiting), "paid": paid, "expired": expired}
 
 
 if __name__ == "__main__":

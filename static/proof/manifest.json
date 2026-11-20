@@ -1,26 +1,20 @@
 [
-  {
-    "key": "lab_paper",
-    "file": "lab_paper.mp4",
-    "type": "video",
-    "description": "Short video inside our lab showing today's handwritten paper that says 'Northline Group' (北线集团). The single strongest proof we are a real, currently-operating lab — it shows a live, dated sign. Send when a prospect doubts we are a real lab, thinks it is a scam, or asks for live/current proof we exist."
-  },
-  {
-    "key": "vials",
-    "file": "vials.mp4",
-    "type": "video",
-    "description": "Close-up video panning over trays of finished peptide vials. Best when a prospect wants to SEE the actual product or asks whether we really have the goods in stock."
-  },
-  {
-    "key": "lab_equipment",
-    "file": "lab_equipment.mp4",
-    "type": "video",
-    "description": "Video of our lab/manufacturing equipment. Good extra proof we make the product in-house. Send if a prospect asks about our facility, how we make it, or whether we are really the manufacturer."
-  },
-  {
-    "key": "warehouse_boxes",
-    "file": "warehouse_boxes.jpeg",
-    "type": "image",
-    "description": "Photo of our warehouse floor with dozens of open boxes full of product being packed for shipment. Strong proof we are a real, high-volume operation with real inventory. Send when a prospect doubts we are legit, wants to see our operation, or asks if we really have the product in stock."
-  }
+ {
+  "key": "vials",
+  "file": "vials.mp4",
+  "type": "video",
+  "description": "Close-up video panning over trays of finished peptide vials from our partner lab. Send when a prospect wants to SEE what the product looks like. It shows what the product looks like, not current stock: do not use it to claim a particular product is in stock."
+ },
+ {
+  "key": "lab_equipment",
+  "file": "lab_equipment.mp4",
+  "type": "video",
+  "description": "Video of our partner lab's production equipment. Send if a prospect asks where the product is made. Say it is our partner lab — we source direct from them; we are not the manufacturer and do not make it in-house."
+ },
+ {
+  "key": "warehouse_boxes",
+  "file": "warehouse_boxes.jpeg",
+  "type": "image",
+  "description": "Photo of our warehouse floor with boxes being packed for shipment. Send when a prospect doubts we are a real business or wants to see our operation. Do not use it to claim particular products are in stock."
+ }
 ]
