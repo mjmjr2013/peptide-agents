@@ -4,7 +4,25 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-09-18. Read §35 FIRST — it is the newest.** §35: Tron float watch — an hour
+**Last updated 2026-11-19. Read §39 FIRST — it is the newest.** §39: restart safeguards after the
+autumn supply pause (a replacement lab's batch tested fake). **Lot release gate**: a SKU is on sale
+at a warehouse only while the Airtable `Lots` table holds a `released` lot of it there with a test
+report — everything else is out of stock to Lily (`core/stock.py`, `LOT_GATE=off` escape hatch).
+Also: unpaid quotes expire after 14 days, one tx hash can settle only one order, `update_order`
+restored (near-miss payment flags had never been written), Twilio signatures checked (log-only),
+Lily no longer claims to be the manufacturer or a human, website claims corrected. QA-2 and QA-3
+merged. **§36–§38 label work was still UNCOMMITTED in the working tree when §39 shipped** — it is
+untouched; commit it on its own.
+
+**(Previous pointer) Read §38.** §38: the factory PDF and the review
+PDF list the nine 10 ml-vial products (bac water, NAD+, glutathione, Lipo-C, MIC) in their own section;
+`catalog.vial_ml` is the fact behind it. §37: all 151 labels are now one
+660×375 design (the 19 shorter ones redrawn from the RT10/BAC10 template by `tools/build_labels.py`,
+QR boxed everywhere), BB10/BB20 read WOLVERINE. §36: batch and lot numbers are now
+stamped on every vial label under the QR code — `static/labels/<SKU>.png` is GENERATED from `base/` +
+`batch_lot.json` by `tools/stamp_labels.py`; edit the JSON and regenerate, never the PNG.
+
+**(Previous pointer) Read §35.** §35: Tron float watch — an hour
 before and right after the nightly payout the float wallet is checked against what is owed plus a
 reserve; when short, Jordan gets ONE email with a pre-filled deBridge link (USDT Ethereum → Tron) and
 the amount to type. Nothing signs on Ethereum — he chose prepare-and-tap over a Phantom key on the
@@ -2796,3 +2814,292 @@ Not done, by decision: nothing signs on Ethereum. If Jordan later wants (A), the
 are `eth-account` for signing, DLN `create-tx` with the recipient/authority params (it
 returns `tx: {to, data, value}`), and USDT's approve-to-zero-first quirk — and the key
 would make `0xD1A3…` spendable by this host on every EVM chain.
+
+## 36. Batch and lot numbers stamped on every vial label, under the QR code (2026-09-19)
+
+Jordan supplied the China warehouse's **batch / lot master list** — 163 SKU/strength entries,
+one batch (`NL26-<code>-<nnnn>`) and one lot (`<code>-<xxxx>-<nnnn>`) each — and asked for
+them **on the sticker labels, underneath the QR code**. The stickers are raster artwork
+(§30c/§30e), so this is an image-generation step, not a template change.
+
+### What is where
+
+- **`static/labels/base/<SKU>.png`** — the clean artwork, `git mv`'d from `static/labels/`
+  (history intact). This is the source; the 151 full-resolution originals also still sit in
+  `~/Downloads/Northline Group` (132) and `~/Downloads/individual` (19), but nothing
+  depends on them.
+- **`static/labels/batch_lot.json`** — `{ "RT10": {"batch": "NL26-RT10-1847", "lot":
+  "RT10-2609-7314"}, … }`, keyed by **our** SKU. All 151 live SKUs have an entry. The
+  numbers are kept **verbatim** — they carry the warehouse's codes (`NL26-HGH8-…` on `H8`,
+  `NL26-LIR30-…` on `LGT20`, `NL26-KLOW80-…` on `KLOW`, `NL26-EPO-…` on `EP0`) because those
+  are what the warehouse knows the run by. Loaded by `catalog.SKU_BATCH_LOT` /
+  `catalog.batch_lot(sku)`, the same way `label_text.json` is.
+- **`static/labels/<SKU>.png`** — now **GENERATED** by `tools/stamp_labels.py` from the two
+  above. Same filenames as before, so `catalog.label_path()`, the manifest workbook/page and
+  the factory PDF all pick up the stamped version with no code change. Same 64-colour
+  palette and ~11 MB total.
+- **`tools/stamp_labels.py`** — draws `Batch: …` / `Lot: …` centred under the
+  `northlinesupplies.com/coa` line, in the artwork's own navy, at that line's size.
+  Geometry is keyed by image size for the two families (660×375 album set: 48px of blank
+  band; 660×282 §30e set: 22px, tight but it fits). **Anything else is refused** — an
+  unknown size, or a band that is not blank — rather than guessed at, for the same reason
+  the SKU→artwork mapping refuses a fuzzy match. Each output carries a fingerprint of
+  (base bytes, batch, lot, layout version) in a PNG text chunk plus the literal stamped
+  text, so `--check` and the tests compare fingerprints, not pixels: font and machine
+  independent. Helvetica is used when the Mac has it (the artwork's face), DejaVu Sans
+  otherwise. Text is drawn at 4× and shrunk, then re-quantised to 64 colours.
+
+**To change a number:** edit the JSON → `python3 -m tools.stamp_labels` (~40 s for all
+151; `--stale` does only the changed ones) → commit JSON + PNGs together.
+`tests/test_labels.py` fails on a stale or hand-edited generated file
+(`test_generated_labels_match_base_plus_batch_lot`), on a JSON key that is not a SKU, on a
+live SKU with no number, and on a batch/lot pair whose product codes disagree (a
+copy-paste slip between two rows of the master list).
+
+### Mapping the list onto our SKUs — decisions
+
+Exact SKU match first; otherwise product + **exact dose** through `catalog.find`, as
+§30c did for the artwork; `KLOW80` → `KLOW` by the alias §30c already recorded. Result:
+151 of 151 live SKUs matched. 16 came via the dose match (the `HGH*`/`H*`, `LIR*`/`LGT*`,
+`PIN*`/`PI*`, `MT10`/`MEL10`, `EPO`/`EP0`, `GTT6`/`GTT`, `10AM`/`5AM10` spellings).
+
+**The list has duplicates, resolved as follows — Jordan was told, not asked:**
+- **`BB10` appears twice** with different numbers: "BPC5+TB5" (`NL26-BB10-6102` /
+  `BB10-S5W5-4901`) and "Wolverine (BPC157 5mg + TB500 5mg)" (`NL26-BB10-5907` /
+  `BB10-TAW7-6575`). **Used the first** — our BB10 sticker reads "BPC 157 / TB500", and the
+  Wolverine wording is what the list uses for BB20. If the warehouse means the Wolverine
+  run, change the JSON and regenerate.
+- `BT5`/`BT10`: the plain "TB 500" rows were used; the "TB500 CTHYMOSIN B4 Acetate"
+  rows (`TB5(BT)`, `TB10(BT)`) are the sticker variant §30c chose NOT to use.
+- `SMO5`/`SMO10`: the "Sermorelin" rows were used; the "Sermorelin Acetate" rows
+  (`SMO-5`, `SMO-10`) match the same SKUs with different numbers.
+
+**Not stamped, by design:** `SM60`, `SM100`, `TR120` have numbers but still no artwork
+(§31 open item) — they stamp automatically the day a base file lands. `RT80`, `TR80`,
+`STW10` (paused, §31) have artwork but no numbers and are copied through unchanged.
+**Ignored from the list:** `TB2(BT)` (2 mg TB-500, not sold), `SMO-2` (removed §29),
+`DR2/5/10/20` (Dermorphin, removed §30d), `EH` (Etelcalcetide, never listed).
+
+Suite **1460 passed, 6 skipped**. `tools/send_sticker_list.py` still carries the
+uncommitted fit-to-box PDF layout change §34 mentioned; a preview PDF built with it shows
+the stamp legibly on every row.
+
+## 37. One label design for all 151, WOLVERINE on the blends (2026-09-19)
+
+Jordan reviewed §36's PDF and asked for three things: **BB10/BB20 should say WOLVERINE with
+"BPC 157 / TB 500" underneath**; **all labels the same dimensions** (19 were visibly
+shorter); and **the QR code boxed on every label** (the same 19 had it unboxed). The last
+two are one fact: the 19 §30e labels (`~/Downloads/individual`) were a different design —
+1400×600, condensed typeface, no box round the QR — from the 132 album labels (1663×946).
+
+### What was done
+
+**`tools/build_labels.py` + `static/labels/rebuilt.json`** draw those 19, plus BB10 and
+BB20, onto the main design. The template is the artwork of a real label — `base/RT10.png`
+(peptide: Reconstitution 1/2/3 ml panel) or `base/BAC10.png` (liquid: text panel) — with
+the product-specific parts wiped to white and redrawn: title in the product's own colour
+(sampled from its old label), optional subtitle, strength, and for liquids the right-hand
+panel. Borders, logo, **boxed QR**, URL and footer are the template's actual pixels, so a
+redrawn label is identical to its siblings, not similar. Verified beforehand that those
+parts are pixel-identical across the peptide originals at full resolution, and that the
+album titles are set in **DejaVu Sans Bold** (a render overlaid on the RT10 original
+matches). Sizes/positions were measured off the full-res originals and scaled to 660px;
+two layouts, RT10's two-line and BB10/KLOW's three-line.
+
+- **BB10 / BB20**: `WOLVERINE` (orange, as the old BB10 title) / `BPC 157 / TB 500` (navy)
+  / `10mg` | `20mg`. The old "(5mg BPC157 / 5mg TB500)" component line is gone — Jordan
+  asked for the two lines, and the strength line carries the total.
+- **MIC10** and **STW10** are liquids: `MIC` / `(LIPO-C + B12)` / `10ml` and
+  `STERILE WATER` / `10ml`, with their old labels' storage wording moved into the bac-water
+  style panel (sentence case, wrapped like BAC10's; the lines were checked to clear the
+  inner border — the first draft ran into it).
+- The other 17 keep their printed name and strength (`LIRAGLUTIDE 20mg`, `EPO 3000 IU`, …).
+- `label_text.json`: BB10/BB20 → `WOLVERINE (BPC 157 / TB 500) 10mg|20mg`.
+  `source_files.json` records the 21 as drawn. `batch_lot.json`: **BB10 switched to the
+  list's Wolverine row** (`NL26-BB10-5907` / `BB10-TAW7-6575`) — with the sticker now
+  saying Wolverine, that row and BB20's only row are the matching pair; the "BPC5+TB5" row
+  (`-6102` / `S5W5-4901`) is the odd one out. Jordan has been told; flip the JSON and
+  re-stamp if the warehouse means the other run.
+
+**Every base and generated file is now 660×375** (`test_every_label_is_the_same_size`), so
+`tools/stamp_labels.py` has one geometry entry; the 660×282 one was removed. Drawn base
+files carry a `northline-build` fingerprint (template bytes + spec + version) the same way
+stamped files carry `northline-stamp`; `build_labels --check` and
+`test_drawn_base_labels_match_rebuilt_json` catch a spec edited without redrawing.
+
+**Order of operations when anything changes:** `build_labels` (if a rebuilt.json SKU) →
+`stamp_labels` → commit base/, the generated PNGs and the JSON together. The review PDF is
+`python3 -m tools.stamp_labels --pdf <file>`.
+
+Suite **1464 passed, 6 skipped**. Not committed or deployed at the time of writing — Jordan
+is reviewing the second PDF.
+
+## 38. Factory list split by vial size — 3 ml and 10 ml sections (2026-09-19)
+
+Jordan: *"10ml size labels — bac water, nad+, glutathione, lipo c, mic. Put these SKUs in their
+own section of the pdf because only these products come in the 10ml vials. everything else is
+in 3ml vials. That way it's easy to see when we send it to our sticker label manufacturer."*
+
+**Vial size is now a catalog fact**, not something a report infers. `core/catalog.py`:
+`Item.vial_ml` (3 or 10), `catalog.vial_ml(sku)` (None for a SKU we do not sell — callers
+must not default it), `LARGE_VIAL_PRODUCTS = {NAD, Glutathione}`. Rule: liquid form OR a
+large-vial product → 10 ml; else 3 ml. That yields exactly Jordan's nine — `BAC10 NJ100
+NJ500 NJ1000 GTT4 GTT GTT15 LC216 MIC10` — and a test pins the set to those nine, because a
+product wrongly in the group gets a 10 ml label on a 3 ml vial. Keyed by product like
+`PRODUCT_WEIGHT_G` (which exists for the same physical reason), so a new NAD+ or Glutathione
+strength lands in the group without an edit.
+
+**`tools/send_sticker_list.py`** — the factory PDF — now has `sections(rows)`: 3 ML VIALS,
+then 10 ML VIALS, then (never expected) VIAL SIZE UNKNOWN — ASK JORDAN BEFORE PRINTING in
+red for a SKU the catalog does not know. **Each section starts a fresh page under a navy
+banner** with its code and label counts; continuation pages say "(continued)". Page 1 also
+carries a per-section summary line. Two small fixes alongside: long product names shrink to
+fit their column instead of running into the quantity (Bacteriostatic Water did), and an
+empty row list still yields a valid PDF. This commit also carries the fit-to-box label
+layout change that had sat uncommitted in this file since §33i/§34.
+
+**`tools/stamp_labels.py --pdf`** (the review sheet) splits the same way — the 10 ml labels
+are the last two pages.
+
+Tests: `test_catalog_weights.py` (the nine, the product rule, None for unknown) and
+`test_sticker_list.py` (section order and contents, unknown flagged not defaulted, one page
+per section, empty PDF). Suite **1471 passed, 6 skipped**.
+
+## 39. Restart safeguards — lot release gate, stale quotes, one tx per order, honest copy (2026-11-19)
+
+**Why.** Sales paused in autumn 2026: the usual lab closed for a while, Daniel bought a large
+shipment from a replacement lab, and it **tested fake**. None of it reached a customer — but only
+because someone sent it for testing. Nothing in this system knew what was physically in stock, so
+the day it was on a shelf Lily would have sold it. Jordan asked for the restart to be made safe
+and smooth; the 2026-11-13 readiness review (project doc `claude/2026-11-13-restart-readiness-review.md`)
+listed the blockers. This section fixes them. Built in a cloud session against the Mac's working
+tree; delivered as `restart/restart.bundle` + `deploy_restart.sh`.
+
+### What the working tree looked like
+`main` = `1989fb7` (= origin). Uncommitted: the §36–§38 label work (`core/catalog.py`, label
+tests, `tools/send_sticker_list.py`, `static/labels/*`, `tools/build_labels.py`,
+`tools/stamp_labels.py`, `batch_lot.json`, `rebuilt.json`). Two QA fixes sat on pushed branches
+with open PRs since 2026-09-24 (#2 price-list scope, #3 no re-order while a payment is being
+verified). §39 merges both (true merges, so the PRs close as merged) and **does not touch the
+label work** — `deploy_restart.sh` deploys a clean worktree and leaves those files as they were.
+
+> ⚠️ `static/labels/batch_lot.json` (§36) stamps the OLD lab's batch/lot numbers on stickers. With
+> new supply those numbers are wrong. Before the next sticker order, replace them with the new
+> lots — the same numbers that go in the `Lots` table below.
+
+### 1. Lot release gate — `core/stock.py`
+**Rule:** a SKU can be ordered from a warehouse only while the Airtable **`Lots`** table holds a
+row with `status = released`, that `sku`, that `warehouse` (China / US), **and** a test report
+(`coa` attachment, or an http(s) `coa_url`). Everything else is out of stock, whatever the price
+sheet says. Releasing a lot is a human act in Airtable; selling out is setting `sold out`.
+
+- Schema: `python3 tools/create_lots_table.py` (idempotent; `--check` is read-only). Fields:
+  `lot` (primary), `sku`, `warehouse` (China|US), `status` (received/testing/released/failed/sold out),
+  `lab`, `coa`, `coa_url`, `tested_by`, `received`, `kits_received`, `notes`. Also adds
+  `Order Items.lot`.
+- Lily's prompt catalog lists only in-stock rows under a STOCK header; with nothing released it
+  tells her to say we are restocking and take no orders (`pricing.get_catalog_text(available=…)`).
+- Price list: full stock → the XLSX as before; partial stock → the in-stock list as **text**
+  (`build_price_list_messages(available=…)`); none → one restocking line.
+- Confirm/place: an out-of-stock line gets a plain answer (`_out_of_stock_reply`), **not** manual
+  mode — stock is not a pricing question for the boss. Checked after the unpriced check, in both
+  the confirm block and (defence in depth) the place path.
+- **Failure modes, deliberate:** Airtable blip after a good read → last good read is used for up
+  to 6 h; never read / too stale → **nothing sellable** (fails closed) and the daily health check
+  emails ops (`health_monitor.check_stock`, which also lists `released` rows being ignored and
+  why). `LOT_GATE=off` in Railway bypasses the gate entirely — escape hatch, not a mode.
+- Reads: at most one `Lots` read per 5 min while messages arrive (Team plan quota is fine).
+- **Deals are gated too** (`_start_deal` before quoting, `_place_deal_order` before creating the
+  order): a deal is a fixed basket that never passes `_validate_line_items`, so it is checked
+  line by line against the China warehouse.
+- A released row whose SKU the warehouse's sheet does not have (typo, China-only SKU under US)
+  puts nothing on sale (`stock.unknown_skus`); the audit and the daily health email list it.
+- Cold start: after a deploy, the first callers WAIT for the first `Lots` read (≤20 s) instead
+  of deciding on an empty cache — otherwise the first buyer after each deploy would be told
+  "restocking".
+
+### 2. Lot traceability
+`create_pending_order` writes `Order Items.lot` = the released lot(s) of that SKU at that
+warehouse when the order was taken (comma-separated if more than one is released — release one
+lot per SKU at a time for exact tracing). Fail-open like `warehouse`: no field → written without
+it, once-per-process warning. The manifest page shows **"Lot …"** under the SKU so the crew packs
+from the lot the order was sold against.
+
+### 3. Stale quotes expire — `agents/payment_watcher.py`
+An `awaiting` order the watcher has just checked on-chain and found unpaid, older than
+`AWAITING_ORDER_MAX_AGE_DAYS` (default **14**), not `payment_flagged`, is set to
+`payment_status = failed` — **but only on proof**: `crypto_verify.scan_covers` must show the
+chain page reaches back to the order's creation (the verifiers return None for an outage, a
+rate limit, or a payment older than their 25-transfer page, too), and the record is re-read
+first so an order paid meanwhile is never overwritten. A stale order the scan cannot cover is
+logged and left for a human. Two months of paused quotes were otherwise sitting in the matcher,
+holding their amounts and widening the cross-order guard for new payments. **The first watcher
+cycle after deploy expires the backlog** — `tools/restart_audit.py` lists exactly which ones
+first. `0` disables expiry.
+
+### 4. One payment, one order
+`mark_order_paid` raises `TxAlreadyUsed` if the tx hash is already the payment of record on a
+different order. Watcher: leaves the order awaiting and emails ops once ("Payment matched twice").
+Reactive path: **no longer tells the customer "payment received"** in that case — it says finance
+does not see it yet and alerts operators. Same for ANY failure to record the payment (an
+Airtable 429/5xx used to be logged while the customer was still told "received" and the order
+stayed awaiting).
+
+### 5. `update_order` was missing since §22
+§22 (2026-08-17) deleted `airtable.update_order` as dead code; §27 (2026-08-24) then called it to
+write `payment_flagged`. Every call raised and was swallowed, so a near-miss payment was **never
+actually flagged** and the review email repeated every watcher cycle. Restored as a one-line
+wrapper.
+
+### 6. Twilio webhook signatures — `core/twilio_signature.py`
+`/sms` and `/voice` accepted any POST, so anyone with the URL could forge a WhatsApp message
+"from" any number. Now every request is checked against `X-Twilio-Signature` (several URL
+reconstructions, because Railway's proxy changes scheme/host). **`TWILIO_SIGNATURE_MODE=log`**
+(default) only logs `[Twilio] signature ok|BAD`; after a day of `ok` on real traffic set it to
+`enforce` in Railway. `off` skips the check.
+
+### 7. Settings added (all optional, defaults shown)
+`LOT_GATE=on` · `AWAITING_ORDER_MAX_AGE_DAYS=14` · `PAYOUT_TRIGGER=paid` (`shipped` = Jason's
+nightly fee waits until tracking is sent — the §32 open decision, still Jordan's call; default
+unchanged) · `TWILIO_SIGNATURE_MODE=log` · `CLAUDE_MODEL` (overrides the hard-coded
+`claude-opus-4-7` without a deploy).
+
+### 8. What buyers are told
+- **Lily** no longer says "we are the lab — the manufacturer" / "we are Chinese, the lab in
+  China". She says we source direct from partner labs, every lot is third-party tested before it
+  goes on sale, and never quotes purity numbers herself. Asked sincerely whether she is a person
+  or an AI, she says she is Northline's AI assistant and a person can step in (the old prompt told
+  her to deny it). Name, warmth, "dear", ESL voice unchanged. `_RELAY_PROMPT` and the
+  "real lab in China" fallback line changed to match.
+- **QA reviewer** rulebook updated: AI disclosure when asked is CORRECT; claiming to be human is
+  HIGH; manufacturer claims MEDIUM; out-of-stock refusals and text price lists are correct.
+- **Proof media:** `lab_paper` (the "today's handwritten paper" clip — stale by definition)
+  retired from `manifest.json` (file kept). `vials`, `lab_equipment`, `warehouse_boxes`
+  re-described: partner lab, not in-house; never used to claim stock. **If supply is NOT
+  resuming from the original lab, remove `vials` and `lab_equipment` too.**
+- **Website** (`website/public`, Cloudflare Pages project `northline`): "testing published in
+  full", "all sizes held in stock", "rolling schedule", "QR → that product's current report"
+  replaced with claims the gate makes true ("nothing goes on sale until its report is in"). The
+  placeholder testimonials and "PHOTOGRAPH SLOT — DROP IN A REAL IMAGE" were LIVE on the public
+  site; both hidden. COA page headline and pending note corrected. The hard-coded COA figures in
+  the COA page script are still there behind `coasPublished=false` — **never switch that on**;
+  they have no source and do not describe current stock.
+
+### 9. Tests
+An adversarial review (separate agent) before shipping found the unproven-expiry, deal-bypass,
+reactive-announcement, cold-start and unknown-SKU problems above; all fixed and tested.
+`tests/test_stock.py` (48 tests: gate rules, fail-closed, stale read, prompt/price-list
+filtering, out-of-stock refusal in confirm and place, lot recording + fail-open, manifest lot,
+tx reuse, watcher expiry, payout trigger, Twilio signature, persona/proof copy, audit is
+read-only). **`tests/conftest.py` turns the gate OFF by default for every other test** — tests
+never reach Airtable, and with the gate on every ordering test would be testing the gate. It also
+sets a dummy `ANTHROPIC_API_KEY` so the suite runs without `.env`. Clean tree: **1355 passed,
+6 skipped**.
+
+### 10. Operating it
+- **To put a lot on sale:** Airtable → `Lots` → new row: lot number, SKU, warehouse, status
+  `released`, attach the test report. Lily sees it within 5 minutes. No deploy.
+- **To take it off:** status `sold out` (or `failed`).
+- **Before any restart after a pause:** `python3 tools/restart_audit.py` (read-only).
+- Paid-but-unshipped orders from before the pause are on Jason's manifest. Any that will not
+  ship: refund, then tick `legacy_warehouse`.
