@@ -2,7 +2,8 @@ import { boot } from '../lib/boot.js';
 import '../../styles/product.css';
 import '../../styles/shop.css';
 import { products, categories, searchText } from '../lib/catalog.js';
-import { productCard, hydrateSnapshots, bindProductClicks, openFromHash } from '../lib/products-ui.js';
+import { productCard, hydrateSnapshots, bindProductClicks, openFromHash, markStock } from '../lib/products-ui.js';
+import { stockState, anyInStock, onStock } from '../lib/stock.js';
 import { esc } from '../lib/ui.js';
 
 boot();
@@ -32,6 +33,7 @@ function render() {
   [...grid.children].forEach((el, i) => { el.style.animationDelay = `${Math.min(i, 12) * 40}ms`; });
   empty.hidden = list.length > 0;
   hydrateSnapshots(grid);
+  if (stockState().status !== 'loading') markStock(grid);
 }
 
 catsEl.addEventListener('click', (e) => {
@@ -52,6 +54,15 @@ io.observe(bar);
 
 renderCats();
 render();
+markStock(grid);
+const stockBanner = document.querySelector('[data-stock-banner]');
+onStock((st) => {
+  const none = st.status === 'error' || (st.status === 'ok' && !anyInStock());
+  stockBanner.hidden = !none;
+  stockBanner.innerHTML = st.status === 'error'
+    ? "<strong>We couldn't check stock just now.</strong> Please try again in a minute, or ask on WhatsApp."
+    : "<strong>We're restocking.</strong> Every lot is third-party tested, and products go on sale here as each lot is released. Prices below are what you'll pay.";
+});
 bindProductClicks(grid);
 openFromHash();
 window.addEventListener('hashchange', openFromHash);

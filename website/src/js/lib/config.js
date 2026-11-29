@@ -17,11 +17,23 @@ const env = import.meta.env;
  */
 const cardMode = (env.VITE_CARD_MODE || (env.DEV ? 'demo' : 'off')).toLowerCase();
 
+/**
+ * Stock: the site sells only what the §39 lot gate allows (GET /api/web/stock on
+ * the backend — the same rule Lily follows).
+ *   api – ask the backend; if it can't be reached, nothing is sellable (fails closed).
+ *   all – treat everything as on sale. Local preview only; ignored on the real domain.
+ * In development, add ?stock=api to the URL to see the real gate.
+ */
+const stockParam = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('stock') : null;
+const stockMode = (stockParam || env.VITE_STOCK_MODE || (env.DEV ? 'all' : 'api')).toLowerCase();
+
 export const SITE = {
   name: 'Northline Group',
   email: 'jordan@northlinesupplies.com',
   whatsapp: '85292909474',
-  apiBase: (env.VITE_API_BASE || '').replace(/\/$/, ''),
+  // The Railway app (Lily's backend). Public address; override with VITE_API_BASE.
+  apiBase: (env.VITE_API_BASE || 'https://peptide-agents-production.up.railway.app').replace(/\/$/, ''),
+  stock: { mode: ['api', 'all'].includes(stockMode) ? stockMode : 'api' },
   payments: {
     card: {
       mode: ['off', 'demo', 'live'].includes(cardMode) ? cardMode : 'off',

@@ -4,7 +4,7 @@ import '../../styles/home.css';
 import '../../styles/product.css';
 import { gsap, ScrollTrigger, reduceMotion } from '../lib/motion.js';
 import { products, LABEL_RATES, labelRate, labelTierIndex, money, cents } from '../lib/catalog.js';
-import { productCard, hydrateSnapshots, bindProductClicks } from '../lib/products-ui.js';
+import { productCard, hydrateSnapshots, bindProductClicks, markStock } from '../lib/products-ui.js';
 import { idbSet } from '../lib/idb.js';
 import { esc } from '../lib/ui.js';
 import {
@@ -357,6 +357,7 @@ function initTeaser() {
   grid.setAttribute('data-stagger', '');
   [...grid.children].forEach((c) => c.classList.add('reveal'));
   hydrateSnapshots(grid);
+  markStock(grid);
   bindProductClicks(grid);
 }
 

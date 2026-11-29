@@ -5,6 +5,13 @@ import { money, cents, variant, KIT_VIALS } from './catalog.js';
 import { waLink, orderMessage } from './whatsapp.js';
 import { lockScroll } from './motion.js';
 import { cachedSnapshot } from '../vial/snapshots.js';
+import { restocking, onStock } from './stock.js';
+
+/** Lines that can't be bought right now (a SKU without a released lot). */
+export function restockingLines(snap) {
+  return snap.lines.filter((l) => (l.type === 'product'
+    ? restocking(l.sku) : l.designs.some((d) => restocking(d.sku))));
+}
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -136,6 +143,7 @@ function renderCart(snap) {
     foot.innerHTML = '';
     return;
   }
+  const blocked = new Set(restockingLines(snap).map((l) => l.id));
   body.innerHTML = snap.lines.map((l) => {
     const meta = l.type === 'product'
       ? `${esc(l.info.meta)} · ${money(l.price.each)} each`
@@ -152,6 +160,7 @@ function renderCart(snap) {
       <div>
         <div class="line-title">${esc(l.info.title)}</div>
         <div class="line-meta">${meta}</div>
+        ${blocked.has(l.id) ? '<div class="line-warn">Restocking — remove to check out</div>' : ''}
         <div class="line-actions">${actions}<button class="link-btn" type="button" data-remove="${l.id}">Remove</button></div>
       </div>
       <div class="line-price">${money(l.price.total)}</div>
@@ -164,12 +173,14 @@ function renderCart(snap) {
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
     ${snap.hasLabelRun ? '<p class="tiny muted" style="margin:12px 0 0">Label runs: we email you a print proof — nothing prints until you approve it.</p>' : ''}
-    <a class="btn btn--navy btn--block btn--lg" style="margin-top:16px" href="/checkout/">Checkout ${icons.arrow}</a>
+    ${blocked.size ? '<p class="line-warn" style="margin:12px 0 0">Some items are restocking. Remove them to check out.</p>' : ''}
+    <a class="btn btn--navy btn--block btn--lg ${blocked.size ? 'is-disabled' : ''}" style="margin-top:16px" href="/checkout/" ${blocked.size ? 'aria-disabled="true" tabindex="-1"' : ''}>Checkout ${icons.arrow}</a>
     <a class="btn btn--ghost btn--block" style="margin-top:12px;height:auto" target="_blank" rel="noopener" href="${waLink(orderMessage(cart.snapshot('crypto')))}">Prefer crypto? Order on WhatsApp</a>`;
 }
 
 function initCart() {
   cart.subscribe(renderCart);
+  onStock(() => renderCart(cart.snapshot()));
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-cart-open],[data-cart-close],[data-scrim],[data-inc],[data-dec],[data-remove]');
     if (!t) return;

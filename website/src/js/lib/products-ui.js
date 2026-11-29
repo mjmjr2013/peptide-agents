@@ -5,6 +5,8 @@ import * as cart from './cart.js';
 import { addedToCart, esc, icons } from './ui.js';
 import { lockScroll } from './motion.js';
 import { snapshot, cachedSnapshot } from '../vial/snapshots.js';
+import { inStock, restocking, onStock } from './stock.js';
+import { waLink } from './whatsapp.js';
 
 const catName = (id) => categories().find((c) => c.id === id)?.name || '';
 
@@ -16,7 +18,7 @@ export function productCard(p, { tag } = {}) {
     ? `<img src="${cached}" alt="" loading="lazy">`
     : `<span class="ph"></span><img data-snap="${first.sku}" alt="" hidden>`;
   return `<button class="pcard" type="button" data-product="${p.id}" aria-label="${esc(p.name)} — view options">
-    <div class="pcard-media">${tag ? `<span class="badge pcard-tag">${esc(tag)}</span>` : ''}${media}</div>
+    <div class="pcard-media">${tag ? `<span class="badge pcard-tag">${esc(tag)}</span>` : ''}<span class="badge pcard-stock" hidden>Restocking</span>${media}</div>
     <div class="pcard-body">
       <span class="pcard-name">${esc(p.name)}</span>
       <span class="pcard-desc">${esc(p.descriptor)}</span>
@@ -26,6 +28,24 @@ export function productCard(p, { tag } = {}) {
       </div>
     </div>
   </button>`;
+}
+
+/** Show "Restocking" on cards with no strength on sale; follows stock as it arrives. */
+const stockBound = new WeakSet();
+function applyStock(root) {
+  root.querySelectorAll('[data-product]').forEach((card) => {
+    const p = productById(card.dataset.product);
+    const badge = card.querySelector('.pcard-stock');
+    if (!p || !badge) return;
+    const out = p.variants.every((v) => restocking(v.sku));
+    badge.hidden = !out;
+    card.classList.toggle('is-restocking', out);
+  });
+}
+export function markStock(root = document) {
+  if (stockBound.has(root)) { applyStock(root); return; }
+  stockBound.add(root);
+  onStock(() => applyStock(root));
 }
 
 /** Render vial pictures as cards scroll near the viewport (one WebGL pass each). */
@@ -88,6 +108,7 @@ async function ensureViewer(canvas) {
 }
 
 function buildSheet() {
+  onStock(() => { if (sheet?.classList.contains('is-open') && state) renderBody(); });
   scrim = document.createElement('div');
   scrim.className = 'scrim';
   sheet = document.createElement('div');
@@ -131,14 +152,18 @@ function renderBody() {
         <span class="p">${money(v.kitPrice)}${save > 0 ? `<span class="save">Save ${money(save)}</span>` : ''}</span>
       </button>
     </div></div>
-    <div class="buy-row">
+    ${inStock(sku) ? `<div class="buy-row">
       <div class="stepper stepper--lg" role="group" aria-label="Quantity">
         <button type="button" data-q="-1" aria-label="Decrease">${icons.minus}</button>
         <output>${qty}</output>
         <button type="button" data-q="1" aria-label="Increase">${icons.plus}</button>
       </div>
       <button class="btn btn--navy btn--lg" type="button" data-add>Add to cart — ${money(each * qty)}</button>
-    </div>
+    </div>` : `<div class="restock-box">
+      <strong>${restocking(sku) ? 'Restocking' : 'Checking stock…'}</strong>
+      <p>Every lot is third-party tested, and nothing goes on sale until its report is in. This one goes on sale here as soon as its lot is released.</p>
+      <a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="${waLink(`Hi — when will ${p.name} ${v.strength} be back in stock?`)}">Ask about timing on WhatsApp</a>
+    </div>`}
     <div class="sheet-meta">
       <div><span>Form</span><b>${v.form === 'liquid' ? 'Liquid' : 'Lyophilized powder'} · ${v.vialMl} mL vial</b></div>
       <div><span>Ships</span><b>Overnight from US stock · ${money(cart.shippingFor())} flat</b></div>
@@ -158,6 +183,7 @@ function onSheetClick(e) {
   else if (t.dataset.unit) { state.unit = t.dataset.unit; renderBody(); }
   else if (t.dataset.q) { state.qty = Math.max(1, Math.min(99, state.qty + Number(t.dataset.q))); renderBody(); }
   else if (t.hasAttribute('data-add')) {
+    if (!inStock(state.sku)) { renderBody(); return; }
     const v = variant(state.sku);
     cart.addProduct(state.sku, state.unit, state.qty);
     closeProductSheet(true);

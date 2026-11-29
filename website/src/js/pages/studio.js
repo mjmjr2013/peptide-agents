@@ -6,6 +6,7 @@ import {
   products, variant, priceDesign, money, cents, MIN_KITS_PER_DESIGN, LABELS_PER_KIT, labelRate, nextLabelTier, round2, searchText,
 } from '../lib/catalog.js';
 import { addedToCart, esc, icons, toast, segmented } from '../lib/ui.js';
+import { inStock, restocking, anyInStock, stockState, onStock } from '../lib/stock.js';
 import { idbGet, idbSet } from '../lib/idb.js';
 import {
   drawLabel, labelCanvas, renderLabel, defaultDesign, TEMPLATES, PALETTES, loadLogo, paletteFromLogo, fontsReady,
@@ -310,7 +311,10 @@ function renderPick() {
   pickEl.innerHTML = list.map((p) => `
     <div class="pick-row">
       <div><div class="pick-name">${esc(p.name)}</div><div class="pick-desc">${esc(p.descriptor)}</div></div>
-      <div class="pick-sizes">${p.variants.map((v) => `<button type="button" data-toggle="${v.sku}" aria-pressed="${S.designs.some((d) => d.sku === v.sku)}">${esc(v.strength)}</button>`).join('')}</div>
+      <div class="pick-sizes">${p.variants.map((v) => {
+        const out = restocking(v.sku) && !S.designs.some((d) => d.sku === v.sku);
+        return `<button type="button" data-toggle="${v.sku}" aria-pressed="${S.designs.some((d) => d.sku === v.sku)}" ${out ? 'disabled title="Restocking — goes on sale when its tested lot is released"' : ''}>${esc(v.strength)}</button>`;
+      }).join('')}</div>
     </div>`).join('') || '<p class="pick-empty">No product matches that search.</p>';
 }
 
@@ -366,11 +370,21 @@ function renderPreviewChips() {
   }).join('') : '';
 }
 
+function renderStockNote() {
+  const el = $('[data-stock-note]');
+  const st = stockState();
+  el.hidden = st.status === 'loading' || (st.status === 'ok' && anyInStock());
+  el.textContent = st.status === 'error'
+    ? "We couldn't check stock just now. You can keep designing — try again in a minute to add your run."
+    : "We're restocking. Every lot is third-party tested, and products go on sale here as each lot is released. Design your label now — it's saved on this device.";
+}
+
 function renderSummary() {
   const { parts, labels: vials, other, rate, product, labelFee: labels, total } = runPricing();
   const next = vials ? nextLabelTier(vials + other) : null;
   const toNext = next ? next.min - (vials + other) : 0;
-  const ready = parts.length > 0 && (!!S.design.brand?.trim() || !!S.design.logo);
+  const out = S.designs.filter((d) => !inStock(d.sku));
+  const ready = parts.length > 0 && !out.length && (!!S.design.brand?.trim() || !!S.design.logo);
   summaryEl.innerHTML = parts.length ? `
     <div class="sum-lines">${parts.map((p) => {
       const v = variant(p.sku);
@@ -382,6 +396,7 @@ function renderSummary() {
       <div class="row total"><span>Total</span><span>${money(total)}</span></div>
     </div>
     ${other ? `<p class="sum-note">Your rate counts the ${other.toLocaleString()} labels already in your cart.</p>` : ''}
+    ${out.length ? `<p class="sum-note sum-warn">${out.map((d) => esc(variant(d.sku).product.name + ' ' + variant(d.sku).strength)).join(', ')} ${out.length > 1 ? 'are' : 'is'} restocking — remove ${out.length > 1 ? 'them' : 'it'} to add this run to your cart.</p>` : ''}
     ${next ? `<p class="sum-note sum-next">Add ${toNext.toLocaleString()} more label${toNext > 1 ? 's' : ''} (${Math.ceil(toNext / LABELS_PER_KIT)} kit${Math.ceil(toNext / LABELS_PER_KIT) > 1 ? 's' : ''}) and every label on your order drops to ${cents(next.rate)}.</p>` : ''}` : '<p class="sum-empty">Choose at least one product in step 3 to see your price.</p>';
   addBtn.disabled = barAdd.disabled = !ready;
   addBtn.textContent = S.editId ? `Update cart — ${money(total)}` : (parts.length ? `Add label run to cart — ${money(total)}` : 'Add label run to cart');
@@ -426,6 +441,7 @@ function initProducts() {
 // ── add to cart ──────────────────────────────────────────────────────────────
 async function addToCart() {
   if (!S.designs.length) { document.querySelector('#s-products').scrollIntoView({ behavior: 'smooth' }); return; }
+  if (S.designs.some((d) => !inStock(d.sku))) { renderSummary(); return; }
   const id = S.editId || `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const { logo, ...rest } = S.design;
   await idbSet(`nl.design.${id}`, {
@@ -472,6 +488,7 @@ function initStageControls() {
   renderLogo();
   renderDesigns();
   renderSummary();
+  onStock(() => { renderStockNote(); renderPick(); renderDesigns(); renderSummary(); });
   addBtn.addEventListener('click', addToCart);
   barAdd.addEventListener('click', addToCart);
   await fontsReady();

@@ -5,7 +5,8 @@ import { money, cents, variant, KIT_VIALS } from '../lib/catalog.js';
 import { SITE } from '../lib/config.js';
 import { cardMode, mountCardFields, submitCardOrder } from '../lib/payments.js';
 import { waLink, orderMessage } from '../lib/whatsapp.js';
-import { esc } from '../lib/ui.js';
+import { esc, restockingLines } from '../lib/ui.js';
+import { stockState, onStock } from '../lib/stock.js';
 import { cachedSnapshot, snapshot } from '../vial/snapshots.js';
 import { idbGet } from '../lib/idb.js';
 
@@ -202,6 +203,9 @@ $('[data-billing-same]').addEventListener('change', (e) => { $('[data-address="b
 function updateSubmit() {
   const snap = cart.snapshot(method);
   const btn = $('[data-submit]');
+  const loading = stockState().status === 'loading';
+  btn.disabled = loading || restockingLines(snap).length > 0;
+  if (loading) { btn.textContent = 'Checking stock…'; return; }
   if (method === 'card') {
     btn.textContent = mode === 'demo' ? `Pay ${money(snap.total)} (preview)` : `Pay ${money(snap.total)}`;
     $('[data-fine]').textContent = 'You will be charged once, in USD. Your bank may show "Northline Group".';
@@ -306,6 +310,7 @@ form.addEventListener('submit', async (e) => {
   showError('');
   const snap = cart.snapshot(method);
   if (!snap.lines.length) return;
+  if (stockState().status === 'loading' || restockingLines(snap).length) { render(); return; }
   const bad = validateAll();
   if (bad) { bad.focus({ preventScroll: false }); bad.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const info = collect();
@@ -348,6 +353,14 @@ function render() {
   $('.co-aside').hidden = empty;
   $('[data-summary-toggle]').hidden = empty;
   if (empty) return;
+  const blocked = restockingLines(snap);
+  const box = $('[data-restock]');
+  box.hidden = !blocked.length && stockState().status !== 'error';
+  box.innerHTML = stockState().status === 'error'
+    ? '<strong>We couldn\'t check stock just now.</strong><p>Please try again in a minute, or order on WhatsApp.</p>'
+    : `<strong>${blocked.length === 1 ? 'An item in your cart is' : 'Some items in your cart are'} restocking</strong>
+      <p>Every lot is tested before it goes on sale. Remove these to check out — they'll be back on the shop as their lots are released.</p>
+      <ul>${blocked.map((l) => `<li><span>${esc(l.info.title)}</span><button class="link-btn" type="button" data-drop="${l.id}">Remove</button></li>`).join('')}</ul>`;
   const html = summaryHTML(snap);
   $('[data-summary]').innerHTML = html;
   $('[data-summary-mobile]').innerHTML = html.replace('<h2>Order summary</h2>', '');
@@ -361,4 +374,6 @@ renderMethods();
 restoreForm();
 $('[data-address="bill"]').hidden = form.elements.billingSame.checked;
 cart.subscribe(() => render());
+onStock(() => render());
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-drop]'); if (b) cart.remove(b.dataset.drop); });
 showPanel();

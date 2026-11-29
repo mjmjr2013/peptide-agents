@@ -151,7 +151,7 @@ def run_report_scheduler():
 def start_webhook_server(port: int = 5000):
     """Start the Twilio webhook Flask server for inbound SMS."""
     try:
-        from flask import Flask, request
+        from flask import Flask, jsonify, request
         from agents.messaging_agent import twilio_webhook_handler
 
         app = Flask(__name__)
@@ -560,6 +560,17 @@ def start_webhook_server(port: int = 5000):
         @app.route("/health")
         def health():
             return {"status": "ok"}, 200
+
+        # Website (northlinesupplies.com, HANDOFF §40): which US-warehouse SKUs are on
+        # sale right now — the §39 lot gate, so the site never offers what Lily would
+        # refuse. Public and read-only (SKU codes only), hence the open CORS.
+        @app.route("/api/web/stock")
+        def web_stock():
+            from core import web_stock as _web_stock
+            resp = jsonify(_web_stock.us_on_sale())
+            resp.headers["Access-Control-Allow-Origin"] = "*"
+            resp.headers["Cache-Control"] = "public, max-age=60"
+            return resp
 
         # Fulfillment report scheduler (daily manifest + weekly bulk) runs in-process.
         threading.Thread(target=run_report_scheduler, daemon=True).start()

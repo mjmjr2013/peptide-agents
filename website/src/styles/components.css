@@ -261,3 +261,21 @@ body[data-header-solid] .site-header { background: rgba(2, 10, 25, .78); backdro
 .search svg { position: absolute; left: 15px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--ink-4); pointer-events: none; }
 .search input { width: 100%; height: 44px; border-radius: 999px; border: 1px solid var(--hair-2); background: #fff; padding: 0 16px 0 42px; font-size: 15px; transition: border-color .2s, box-shadow .2s; }
 .search input:focus { outline: none; border-color: var(--steel-500); box-shadow: 0 0 0 4px rgba(89,128,166,.15); }
+
+/* ── stock (the §39 lot gate on the site) ─────────────────────────────────── */
+.line-warn { font-size: 13px; font-weight: 600; color: #a34a00; margin-top: 4px; }
+.btn.is-disabled { opacity: .45; pointer-events: none; }
+.restock-box { margin-top: 24px; padding: 18px 20px; border-radius: 18px; background: #fff7e8; border: 1px solid #f0d9a8; }
+.restock-box strong { display: block; font-size: 16px; color: #7a4a00; }
+.restock-box p { margin: 6px 0 14px; font-size: 14px; color: var(--ink-3); }
+.pcard-stock { position: absolute; top: 14px; right: 14px; z-index: 2; background: #fff4de; color: #7a4a00; }
+.pcard.is-restocking .pcard-media img { opacity: .72; filter: saturate(.7); }
+.stock-banner, .stock-note, .co-restock { padding: 16px 20px; border-radius: 18px; background: #fff7e8; border: 1px solid #f0d9a8; color: #5c3b00; font-size: 14.5px; line-height: 1.5; }
+.stock-banner { margin: 0 0 18px; }
+.stock-note { margin: 0; }
+.co-restock { margin: 0 0 16px; }
+.co-restock p { margin: 4px 0 10px; color: var(--ink-3); }
+.co-restock ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.co-restock li { display: flex; justify-content: space-between; gap: 12px; }
+.pick-sizes button:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+.sum-warn { padding: 10px 12px; border-radius: 12px; background: #fff7e8; color: #7a4a00; font-weight: 500; }

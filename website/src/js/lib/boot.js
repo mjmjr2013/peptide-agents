@@ -10,9 +10,11 @@ import { initChrome } from './ui.js';
 import { initMotion, reveals, splitHeadings } from './motion.js';
 import { SITE } from './config.js';
 import { shippingFor } from './cart.js';
+import { loadStock } from './stock.js';
 import { money, SHIPPING_WHATSAPP } from './catalog.js';
 
 export function boot({ smooth = true } = {}) {
+  loadStock();
   initMotion({ smooth });
   initChrome();
   // Until the card gateway is live, copy that promises card checkout says so.
