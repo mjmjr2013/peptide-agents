@@ -4,7 +4,8 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-19. Read §39 FIRST — it is the newest.** §39: restart safeguards after the
+**Last updated 2026-11-29. Read §40 FIRST — it is the newest** (new website, label card for
+Lily and the site, $15 web shipping, the site follows the lot gate). **Then §39.** §39: restart safeguards after the
 autumn supply pause (a replacement lab's batch tested fake). **Lot release gate**: a SKU is on sale
 at a warehouse only while the Airtable `Lots` table holds a `released` lot of it there with a test
 report — everything else is out of stock to Lily (`core/stock.py`, `LOT_GATE=off` escape hatch).
@@ -3104,32 +3105,46 @@ sets a dummy `ANTHROPIC_API_KEY` so the suite runs without `.env`. Clean tree: *
 - Paid-but-unshipped orders from before the pause are on Jason's manifest. Any that will not
   ship: refund, then tick `legacy_warehouse`.
 
-## 40. Website redesign, card-checkout front end, new label card for Lily too (2026-11-29) — branch `website/redesign`, NOT merged, NOT deployed
+## 40. Website redesign, card-checkout front end, new label card, site follows the lot gate (2026-11-29)
 
-**Where it lives.** Worktree `.claude/worktrees/website-redesign`, branch `website/redesign`, cut
-from `1989fb7`. Built there, not in the main checkout, because `deploy_restart.sh` (§39) refuses
-to run unless `main` is exactly `1989fb7` and `HANDOFF.md` matches its hash — so this section was
-appended on the branch after §35. **Merge only after the restart deploy has landed**; when you
-do, keep §36–§39 and this section (it is an end-of-file append on both sides) and move the
-header pointer here.
+**Why.** Jordan wants far more traffic and card payments on northlinesupplies.com, with custom
+vial labels as the headline offer. This section is the new site, the backend pieces it needs,
+two pricing changes he made the same day, and how it went live on top of §39.
+
+**Sequence on 2026-11-29.** The §39 restart ran first (`deploy_restart.sh`): tests, `main` →
+`b82a133`, Airtable `Lots` table + `Order Items.lot` created, audit, push — then the Railway
+deploy failed with **"Not Authorized"**: the persistent `RAILWAY_TOKEN` in `.env` had stopped
+working (status reads failed too). Jordan made a new account token; it was pasted into the chat
+transcript, so it was used only via the environment for the deploys and **must be revoked**, with
+a fresh one written to `.env` through a hidden prompt — not chat. The website branch
+(`website/redesign`, built in `.claude/worktrees/website-redesign`) then merged `main` and
+fast-forwarded onto it.
 
 **The site** (`website/`, see `website/README.md`): Vite multi-page build — landing page with a
 3D vial scroll story, label studio (logo upload → label → 3D vial → products → cart), US-stock
 shop (the 30 `US_ROWS` SKUs), cart, checkout, confirmation. `npm run build` writes
-`website/public/`, which is what Cloudflare serves and what `deploy_restart.sh` publishes, so
-commit `public/` with the source when going live. `/coa/` is untouched (it is the QR target on
-every vial). Every price comes from core via `tools/build_site_catalog.py` →
-`website/src/data/catalog.json`; `tests/test_site_catalog.py` fails when it is stale, when a
-US SKU has no site copy, or when page copy carries a shipping amount that disagrees with core.
+`website/public/` (committed — it is what Cloudflare serves). `/coa/` keeps §39's corrected page
+(`website/static/coa/index.html` is copied over the build; refresh it from the live page if §39's
+wording changes again). Every price comes from core via `tools/build_site_catalog.py` →
+`website/src/data/catalog.json`; `tests/test_site_catalog.py` fails when it is stale, when a US
+SKU has no site copy, or when page copy carries a shipping amount that disagrees with core.
+
+**The site follows the §39 lot gate.** `core/web_stock.py` + `GET /api/web/stock` (main.py,
+public, SKU codes only, open CORS, 60 s cache) return the US-warehouse SKUs with a released lot
+and a report — `core/stock.available_skus("us")`, so it fails closed exactly like Lily. The site
+asks on every page and also fails closed: unknown or unreachable stock means nothing sellable.
+Unreleased products show "Restocking" with an ask-on-WhatsApp link; the studio still lets people
+design but adds only released products to a run; cart and checkout refuse restocking lines.
+`tests/test_web_stock.py`. Local previews treat everything as on sale (`?stock=api` shows the
+real gate); that mode is ignored on northlinesupplies.com. The copy uses §39's wording ("every
+lot third-party tested", "nothing goes on sale until its report is in") — not "published in
+full", "rolling schedule", "report on every vial" or "in stock"; the cleanroom photo was dropped.
 
 **Card payments.** SeamlessChex cards run on an NMI-platform gateway: Collect.js inline fields
 on the page, `payment_token` to our server, `api/transact.php` sale server-side. The page side
-is built (`website/src/js/lib/payments.js`); modes `off` (production default — card shows
-"coming soon", checkout hands the order to WhatsApp), `demo` (simulated, refuses to run on
-northlinesupplies.com), `live` (needs the public tokenization key + `VITE_API_BASE`). **The
-server endpoint `POST /api/web/orders` does not exist yet** — its contract is in
-`website/README.md`. A session to build it failed to start for lack of disk space (~5.4 GB
-needed).
+is built (`website/src/js/lib/payments.js`); production builds keep card checkout **off** (checkout
+hands the order to Lily on WhatsApp) until the gateway keys exist AND `POST /api/web/orders` is
+built — its contract is in `website/README.md`. Not built yet.
 
 **Shipping (Jordan, 2026-11-29): $15 flat on the website, WhatsApp unchanged.**
 `core/shipping.WEB_US_FLAT_USD = 15` is read only by the site and the (future) web endpoint;
@@ -3143,13 +3158,15 @@ minimum**, no per-design pricing, ONE rate for every label on the order by its T
 reprint discount. Daniel's 2026-08-17 card is kept as `CARD_2026_08_17`;
 `tests/test_white_label.py` pins both and checks Lily's order prompt carries the new table.
 Lily's `white_label_section` now asks for kits per product (not stickers per design) and says
-labels are never sold on their own. **Lily only quotes this after a Railway deploy.**
+labels are never sold on their own.
 - `FACTORY_MIN_PER_DESIGN = 100` still sizes the factory email ("minimum 100 stickers per
   design" — its print run). Customers are no longer charged for it. If the factory can print
   smaller runs, lower it.
 - DIEGO26 is untouched: a deal's `white_label_fee` is fixed by the deal, not by the card.
 
-**Still open:** Shipping and Refunds pages are drafts (the 7-day damage window and "label runs
-not refundable after proof approval" are guesses); no label-run turnaround is promised;
-`/coa/` still has the old design; the GitHub token embedded in the `origin` URL should be
-rotated.
+**Still open:** revoke the token that was pasted into chat and put a fresh one in `.env`;
+Cloudflare `wrangler` was logged out (OAuth expired) — `npx wrangler login` into the account that
+owns project `northline` before publishing; Shipping and Refunds pages are drafts (the 7-day damage
+window and "label runs not refundable after proof approval" are guesses); no label-run turnaround
+is promised; the card endpoint; the GitHub token embedded in the `origin` URL should be rotated;
+the §36–38 label work is still uncommitted in the main checkout.
