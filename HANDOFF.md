@@ -3120,6 +3120,15 @@ a fresh one written to `.env` through a hidden prompt — not chat. The website 
 (`website/redesign`, built in `.claude/worktrees/website-redesign`) then merged `main` and
 fast-forwarded onto it.
 
+**Deployed 2026-11-29.** Railway LIVE `b82a133` (the §39 restart) and then `c688765` (this
+section: label card, `/api/web/stock`, `WEB_US_FLAT_USD`), both confirmed by
+`railway_deploy.py` with health ok. `GET /api/web/stock` answered
+`{"gate": true, "ok": true, "skus": [], "warehouse": "us"}` — nothing released, so Lily and the
+site both say restocking. The site was published to Cloudflare Pages project `northline`
+(production, northlinesupplies.com) after checking the same build at
+`site-check.northline-87s.pages.dev`; every page 200, `/coa` and `/coa.html` reach `/coa/`.
+**`.env` still holds the dead `RAILWAY_TOKEN`** — the next deploy needs a fresh one there.
+
 **The site** (`website/`, see `website/README.md`): Vite multi-page build — landing page with a
 3D vial scroll story, label studio (logo upload → label → 3D vial → products → cart), US-stock
 shop (the 30 `US_ROWS` SKUs), cart, checkout, confirmation. `npm run build` writes
@@ -3164,9 +3173,9 @@ labels are never sold on their own.
   smaller runs, lower it.
 - DIEGO26 is untouched: a deal's `white_label_fee` is fixed by the deal, not by the card.
 
-**Still open:** revoke the token that was pasted into chat and put a fresh one in `.env`;
-Cloudflare `wrangler` was logged out (OAuth expired) — `npx wrangler login` into the account that
-owns project `northline` before publishing; Shipping and Refunds pages are drafts (the 7-day damage
+**Still open:** revoke the token that was pasted into chat and put a fresh one in `.env`
+(wrangler is logged in again; pass `CLOUDFLARE_ACCOUNT_ID=4cd5599966b680dd2c44b21c32fe739a`);
+Shipping and Refunds pages are drafts (the 7-day damage
 window and "label runs not refundable after proof approval" are guesses); no label-run turnaround
 is promised; the card endpoint; the GitHub token embedded in the `origin` URL should be rotated;
 the §36–38 label work is still uncommitted in the main checkout.
