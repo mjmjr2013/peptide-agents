@@ -3261,12 +3261,10 @@ its lot to `sold out`. `Lots.kits_received` exists but nothing counts it down �
   §36–38 label work present.
 
 ### ⚠️ Still open
-- **Airtable `Orders.shipping` does not exist yet.** Creating it (`tools/add_order_shipping_field.py`)
-  was blocked by Claude Code's safety check — a schema change on the production base needs Jordan's
-  say-so. Until it exists, orders are written WITHOUT the speed (fail-open, logged once per
-  process) and the manifest shows no badge, so an overnight order looks like any other. Add it
-  BEFORE the first US lot is released: `python3 tools/add_order_shipping_field.py` from
-  `~/peptide-agents`, or by hand in Airtable — Orders → new field, type "Single line text", named
-  exactly `shipping`. No deploy needed; the next order picks it up.
+- ~~Airtable `Orders.shipping` does not exist yet.~~ **Created 2026-11-29** (single line text) by
+  `tools/add_order_shipping_field.py`, on Jordan's OK — the session's first attempt was blocked by
+  Claude Code's safety check until he approved it in chat. No order had been placed since the
+  deploy, so the running app never dropped the column; the next order records its speed and the
+  manifest shows it. No redeploy needed.
 - Revoke the Railway token that was pasted into chat; save a fresh one in `.env`.
 - Shipping and Refunds pages are still drafts; the Shipping page now states the two speeds.
