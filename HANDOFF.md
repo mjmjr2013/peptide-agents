@@ -4,8 +4,10 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §40 FIRST — it is the newest** (new website, label card for
-Lily and the site, $15 web shipping, the site follows the lot gate). **Then §39.** §39: restart safeguards after the
+**Last updated 2026-11-29. Read §41 FIRST — it is the newest** (US shipping is now $15 standard
+OR $30 overnight on WhatsApp and the site, the order records the speed and the manifest shows it;
+testing copy is "rolling basis" everywhere — the §39 "every lot tested" promise is gone). **Then
+§40** (new website, label card for Lily and the site, the site follows the lot gate). **Then §39.** §39: restart safeguards after the
 autumn supply pause (a replacement lab's batch tested fake). **Lot release gate**: a SKU is on sale
 at a warehouse only while the Airtable `Lots` table holds a `released` lot of it there with a test
 report — everything else is out of stock to Lily (`core/stock.py`, `LOT_GATE=off` escape hatch).
@@ -3179,3 +3181,68 @@ Shipping and Refunds pages are drafts (the 7-day damage
 window and "label runs not refundable after proof approval" are guesses); no label-run turnaround
 is promised; the card endpoint; the GitHub token embedded in the `origin` URL should be rotated;
 the §36–38 label work is still uncommitted in the main checkout.
+
+
+## 41. US shipping: $15 standard or $30 overnight · testing copy is "rolling basis" (2026-11-29)
+
+**Why.** Jordan, the same day §40 went live: *"Don't promise overnight shipping. It will be $15
+flat, but it's not going to be overnight, but it still should be fast. Also, 2 shipping options.
+There's a $15 flat no matter what, and then depending on the speed that they want, like overnight,
+it would be a $30 charge for faster shipping. Get rid of the every lot tested language. That's not
+true. We test on a rolling basis. So make that language consistent."* Asked and answered: the $30
+is the WHOLE overnight charge (not $15 + $30); Lily offers the same two choices; standard is
+promised as 2–5 business days.
+
+### Shipping — one rule, both channels
+- `core/shipping.py`: `US_STANDARD_USD = 15` (`US_STANDARD_DAYS = "2-5 business days"`, the
+  default) and `US_OVERNIGHT_USD = 30` replace `US_FLAT_USD` (30) and §40's `WEB_US_FLAT_USD` (15).
+  No free threshold at either speed. `shipping_option(shipping, warehouse)` gives the speed in the
+  warehouse's own word: US `standard`/`overnight` (Lily's `"expedited"` from the US = overnight;
+  blank or unknown = standard), China `standard`/`expedited` exactly as before. China unchanged.
+- **Lily** lists both US speeds, asks which they want, and is told never to promise overnight or
+  next-day on a $15 order. Her JSON keeps `"standard" | "expedited"`; a website hand-off names the
+  speed ("Shipping $15 (standard, 2–5 business days)" / "Shipping $30 (overnight)") and she uses it.
+  At-cost buyers pay the same two speeds (`tests/test_deals.py`: US standard at cost is now $15).
+- **The order records the speed** — new Airtable field `Orders.shipping` (single line text, made by
+  `tools/add_order_shipping_field.py`). Before this NOTHING recorded speed, not even China expedited,
+  so the warehouse could not tell an overnight order from a standard one. Fail-open like
+  `warehouse`: if the column is missing the order is still written (logged once per process).
+  Deal orders and orders from before today carry no speed.
+- **Manifest page:** a red ⚡ OVERNIGHT (or EXPEDITED) badge on the collapsed order row, a quiet
+  "Standard shipping" otherwise, nothing for older orders. Remember §33: no code routes US orders
+  to the US warehouse — every paid order is on Jason's manifest. Whoever ships US orders must read
+  this badge.
+- WhatsApp US price list header and the served US XLSX (`static/price_list_us.xlsx`, regenerated)
+  name both speeds. QA rulebook: both speeds; promising overnight on a $15 order is MEDIUM.
+- **Website:** a shipping-speed picker at checkout (saved in `localStorage` `northline.ship.v1`);
+  cart drawer, summary, order page and the WhatsApp message carry it. §40's split ($15 card / $30
+  WhatsApp) is gone — one price either way. No copy says "ships overnight"; amounts are
+  `<span data-ship>` / `<span data-ship="overnight">` / `<span data-ship-days>` filled from
+  `catalog.json` `shipping.options` and pinned by `tests/test_site_catalog.py`.
+- Crypto amount matching (§5/§27) is untouched — totals simply include $15 or $30.
+
+### Testing copy — rolling basis
+- Lily: §39's `_TESTING_PROMISE` → `_TESTING_LINE`: we send products to independent labs for
+  third-party testing on a rolling basis; NEVER say every lot or batch is tested, or that a product
+  was tested before it went on sale; reports on request, never quote numbers. Always in the prompt
+  (§39's version was removed when `LOT_GATE=off`; this one is true either way).
+- Lily's stock headers no longer say "new stock is being tested" / "only sell stock whose lot has
+  passed third-party testing"; the in-stock price list says "*In stock now*" with no claim. QA
+  rulebook: claiming every lot is tested is MEDIUM.
+- Website: hero chip and proof list, quality section ("Tested by independent labs."), the phone
+  mock's rows, FAQ, shop H1/facts/meta, restocking notes, product sheet. Lab-results page
+  (`website/static/coa/index.html`): H1 "Independently tested, on a rolling basis.", hero line,
+  pending note, meta, and the "Retested every 3 months" stat → "Tested on a rolling basis".
+  `website/coa.html` (pre-redesign, not built, redirected to `/coa/`) was left alone.
+- `tests/test_us_shipping.py` scans Lily's prompts, stock headers, price lists, the site source,
+  the lab page and the BUILT site (`website/public`) for the old phrases.
+- **The lot gate is unchanged** and still wants a report (`coa` or `coa_url`) on every released
+  lot. It is a release checklist, not a claim to buyers. Under rolling testing, attach the most
+  recent report for that product when releasing a lot — or ask for that check to be relaxed.
+
+### How the site knows US stock (Jordan asked)
+It does not know quantities. `GET /api/web/stock` lists the US SKUs that have a `released` lot with
+a report in Airtable `Lots` (warehouse US) — the same rule Lily follows. The backend re-reads
+`Lots` at most every 5 minutes; the site caches the answer for 60 s. To stop selling something, set
+its lot to `sold out`. `Lots.kits_received` exists but nothing counts it down — live counts
+(Daniel's QR-picking idea, §33) would be a new feature.

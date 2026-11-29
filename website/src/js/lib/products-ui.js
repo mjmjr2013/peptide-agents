@@ -1,6 +1,6 @@
 // Product cards and the product sheet (detail dialog with a live 3D vial). Shared
 // by the home page teaser and the shop.
-import { productById, fromPrice, money, KIT_VIALS, kitSaving, categories, variant } from './catalog.js';
+import { productById, fromPrice, money, KIT_VIALS, kitSaving, categories, variant, shippingOption } from './catalog.js';
 import * as cart from './cart.js';
 import { addedToCart, esc, icons } from './ui.js';
 import { lockScroll } from './motion.js';
@@ -161,13 +161,13 @@ function renderBody() {
       <button class="btn btn--navy btn--lg" type="button" data-add>Add to cart — ${money(each * qty)}</button>
     </div>` : `<div class="restock-box">
       <strong>${restocking(sku) ? 'Restocking' : 'Checking stock…'}</strong>
-      <p>Every lot is third-party tested, and nothing goes on sale until its report is in. This one goes on sale here as soon as its lot is released.</p>
+      <p>This one goes back on sale here as soon as new stock is released.</p>
       <a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="${waLink(`Hi — when will ${p.name} ${v.strength} be back in stock?`)}">Ask about timing on WhatsApp</a>
     </div>`}
     <div class="sheet-meta">
       <div><span>Form</span><b>${v.form === 'liquid' ? 'Liquid' : 'Lyophilized powder'} · ${v.vialMl} mL vial</b></div>
-      <div><span>Ships</span><b>Overnight from US stock · ${money(cart.shippingFor())} flat</b></div>
-      <div><span>Testing</span><b>Every lot tested before sale · <a href="/coa/" style="text-decoration:underline;text-underline-offset:3px">lab results</a></b></div>
+      <div><span>Ships</span><b>From US stock · ${money(shippingOption('standard').usd)} standard (${esc(shippingOption('standard').detail)}) or ${money(shippingOption('overnight').usd)} overnight</b></div>
+      <div><span>Testing</span><b>Third-party, on a rolling basis · <a href="/coa/" style="text-decoration:underline;text-underline-offset:3px">lab results</a></b></div>
     </div>
     <a class="wl-link" href="/studio/?sku=${encodeURIComponent(sku)}">
       <span><strong>Put your brand on this vial</strong><small>50¢ a label, applied free — no minimums</small></span>

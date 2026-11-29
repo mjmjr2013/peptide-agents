@@ -376,7 +376,7 @@ function renderStockNote() {
   el.hidden = st.status === 'loading' || (st.status === 'ok' && anyInStock());
   el.textContent = st.status === 'error'
     ? "We couldn't check stock just now. You can keep designing — try again in a minute to add your run."
-    : "We're restocking. Every lot is third-party tested, and products go on sale here as each lot is released. Design your label now — it's saved on this device.";
+    : "We're restocking. Products go back on sale here as new stock is released. Design your label now — it's saved on this device.";
 }
 
 function renderSummary() {

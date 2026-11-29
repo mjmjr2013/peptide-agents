@@ -1013,7 +1013,9 @@ def generate_price_list_us_xlsx() -> Path:
     ws["A1"].alignment = Alignment(horizontal="center")
 
     ws.merge_cells("A2:C2")
-    ws["A2"] = "US domestic stock  •  overnight shipping  •  $30 flat"
+    from core import shipping
+    ws["A2"] = (f"US domestic stock  •  shipping ${shipping.US_STANDARD_USD} standard "
+                f"({shipping.US_STANDARD_DAYS}) or ${shipping.US_OVERNIGHT_USD} overnight")
     ws["A2"].font = Font(size=11, italic=True)
     ws["A2"].alignment = Alignment(horizontal="center")
 

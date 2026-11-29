@@ -167,6 +167,22 @@ def _age_badge(view: dict) -> str:
             f'{days} day{"s" if days != 1 else ""}</span>')
 
 
+def _ship_badge(view: dict) -> str:
+    """The shipping speed the customer paid for, on the collapsed row.
+
+    Since 2026-11-29 a US order is $15 standard OR $30 overnight. A customer who
+    paid for overnight and was sent standard is the failure this prevents, so the
+    fast speeds are loud and standard is quiet. Orders from before that day, and
+    deal orders, carry no speed and show nothing.
+    """
+    speed = view.get("shipping") or ""
+    if speed in ("overnight", "expedited"):
+        return f'<span class="ship fast">&#9889; {escape(speed.upper())}</span>'
+    if speed == "standard":
+        return '<span class="ship">Standard shipping</span>'
+    return ""
+
+
 def _card(view: dict, mode: str, token: str, extra: str = "") -> str:
     """One collapsed order. Native <details> — a tap expands it, no JavaScript,
     which matters on a warehouse phone with a bad connection."""
@@ -198,6 +214,7 @@ def _card(view: dict, mode: str, token: str, extra: str = "") -> str:
         f'<span class="ref">{escape(view["ref"])}</span>'
         f'{who}'
         f'{_age_badge(view)}'
+        f'{_ship_badge(view)}'
         f'<span class="meta">{n} package{"s" if n != 1 else ""} &middot; '
         f'{view["kits"]} kit{"s" if view["kits"] != 1 else ""}</span>'
         f'{pill}</summary><div class="body">'
@@ -234,6 +251,9 @@ CSS = """
   .age.warn{background:#fff4e0;color:#8a5a00}
   .age.late{background:#fdecea;color:#b3261e}
   .age.unknown{background:#f3f4f6;color:#6b7280;font-weight:600}
+  .ship{font-size:12px;font-weight:700;background:#eef2f9;color:#475569;
+        border-radius:20px;padding:3px 9px;white-space:nowrap}
+  .ship.fast{background:#b3261e;color:#fff}
   .pill{margin-left:auto;font-size:12px;font-weight:700;background:#eef2f9;
         color:var(--navy);border-radius:20px;padding:4px 10px;white-space:nowrap}
   .pill.photo{background:#e7f8ec;color:#16692e}

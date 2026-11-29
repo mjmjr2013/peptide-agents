@@ -8,8 +8,8 @@ card. HANDOFF §29/§30 traced a whole class of revenue bug to product facts cop
 more than one place; website/coa.html was already a "third copy". So the shop does not
 get a fourth: prices come from core/price_sheets.py (US_ROWS — one price per vial and
 per 10-vial kit, any quantity), the label rate card (TIERS) from core/white_label.py and
-the flat US shipping charges from core/shipping.py (WEB_US_FLAT_USD for card
-checkout on the site, US_FLAT_USD for orders handed to WhatsApp). Only the website COPY (display name,
+the two US shipping speeds from core/shipping.py (US_STANDARD_USD / US_OVERNIGHT_USD —
+the same on card checkout and on WhatsApp). Only the website COPY (display name,
 category, one-line descriptor) is hand-edited, in website/src/data/product-copy.json.
 
 The build FAILS when the two disagree — a US SKU with no copy, copy for a SKU the US
@@ -141,10 +141,17 @@ def build() -> dict:
         "currency": "USD",
         "warehouse": "us",
         "kitVials": KIT_VIALS,
-        # card checkout on the site / orders handed to WhatsApp (Lily's rate)
-        "shipping": {"flatUsd": float(shipping.WEB_US_FLAT_USD),
-                     "whatsappFlatUsd": float(shipping.US_FLAT_USD),
-                     "service": "Overnight"},
+        # US shipping, two speeds — the same on card checkout and on WhatsApp,
+        # where Lily charges exactly these (core/shipping.py, 2026-11-29)
+        "shipping": {
+            "default": "standard",
+            "options": [
+                {"id": "standard", "name": "Standard", "usd": float(shipping.US_STANDARD_USD),
+                 "detail": shipping.US_STANDARD_DAYS.replace("-", "–")},
+                {"id": "overnight", "name": "Overnight", "usd": float(shipping.US_OVERNIGHT_USD),
+                 "detail": "Fastest option"},
+            ],
+        },
         # the label card Lily quotes too: one rate for the whole order by its total
         # label count, no minimum, labels applied free (core/white_label.TIERS)
         "labelRates": {

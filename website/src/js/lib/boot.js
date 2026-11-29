@@ -9,9 +9,8 @@ import '../../styles/components.css';
 import { initChrome } from './ui.js';
 import { initMotion, reveals, splitHeadings } from './motion.js';
 import { SITE } from './config.js';
-import { shippingFor } from './cart.js';
 import { loadStock } from './stock.js';
-import { money, SHIPPING_WHATSAPP } from './catalog.js';
+import { money, shippingOption } from './catalog.js';
 
 export function boot({ smooth = true } = {}) {
   loadStock();
@@ -26,9 +25,9 @@ export function boot({ smooth = true } = {}) {
     };
     document.querySelectorAll('[data-card-copy]').forEach((el) => { if (swap[el.dataset.cardCopy]) el.textContent = swap[el.dataset.cardCopy]; });
   }
-  // Shipping amounts in page copy come from the catalog (core/shipping.py), at the
-  // rate the visitor can actually check out at right now.
-  document.querySelectorAll('[data-ship]').forEach((el) => { el.textContent = money(shippingFor()); });
-  document.querySelectorAll('[data-ship-wa]').forEach((el) => { el.textContent = money(SHIPPING_WHATSAPP); });
+  // Shipping amounts in page copy come from the catalog (core/shipping.py):
+  // <span data-ship> is standard, <span data-ship="overnight"> the faster speed.
+  document.querySelectorAll('[data-ship]').forEach((el) => { el.textContent = money(shippingOption(el.dataset.ship || 'standard').usd); });
+  document.querySelectorAll('[data-ship-days]').forEach((el) => { el.textContent = shippingOption('standard').detail; });
   requestAnimationFrame(() => { reveals(); splitHeadings(); });
 }

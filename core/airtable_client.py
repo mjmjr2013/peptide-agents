@@ -240,9 +240,17 @@ class AirtableClient:
     def create_pending_order(self, lead_id: str, ship_phone: str, items: list[dict],
                              total_usd: float, coin: str, expected_amount: float,
                              order_ref: str, week: str,
-                             warehouse: str = "") -> dict:
+                             warehouse: str = "", shipping: str = "") -> dict:
         """items: [{product, spec, kits, line_total, sku}]. Creates the Order (awaiting
         payment) plus one Order Item row per product.
+
+        `shipping` is the speed the customer paid for, in the warehouse's own word
+        (core.shipping.shipping_option: US standard/overnight, China
+        standard/expedited). It is what the manifest shows the crew, so an
+        overnight order is not sent standard. Written to the Orders `shipping`
+        field (single line text, added 2026-11-29 by
+        tools/add_order_shipping_field.py) with the same fail-open rule as
+        `warehouse` below.
 
         `warehouse` ("china"/"us") is written only if the Orders table HAS that
         field. Airtable rejects the whole create with 422 UNKNOWN_FIELD_NAME for
@@ -266,16 +274,32 @@ class AirtableClient:
             "week_tag": week,
             "ship_phone": ship_phone,
         }
-        order = None
+        optional = {}
         if warehouse and self._warehouse_field_ok:
+            optional["warehouse"] = warehouse
+        if shipping and self._shipping_field_ok:
+            optional["shipping"] = shipping
+        order = None
+        while optional and order is None:
             try:
-                order = self.orders.create({**fields, "warehouse": warehouse})
+                order = self.orders.create({**fields, **optional})
             except Exception as e:
-                if "UNKNOWN_FIELD_NAME" not in str(e):
+                text = str(e)
+                if "UNKNOWN_FIELD_NAME" not in text:
                     raise
-                self._warehouse_field_ok = False
-                print("[Airtable] Orders has no 'warehouse' field — add it to record "
-                      "which warehouse each order shipped from. Continuing without it.")
+                # Airtable names the unknown field; drop that one and try again.
+                # If the message does not say, drop the newest column first
+                # (shipping), so an old, working `warehouse` is not lost with it.
+                named = [k for k in optional if f'"{k}"' in text] or [list(optional)[-1]]
+                for k in named:
+                    optional.pop(k)
+                    setattr(self, f"_{k}_field_ok", False)
+                    print(f"[Airtable] Orders has no '{k}' field — "
+                          + ("add it to record which warehouse each order shipped from."
+                             if k == "warehouse" else
+                             "run tools/add_order_shipping_field.py so the manifest shows "
+                             "each order's shipping speed.")
+                          + " Continuing without it.")
         if order is None:
             order = self.orders.create(fields)
         for it in items:
@@ -323,6 +347,7 @@ class AirtableClient:
     # Flipped False the first time Airtable says the column does not exist, so
     # the retry above happens once per process rather than once per order.
     _warehouse_field_ok = True
+    _shipping_field_ok = True
 
     def tx_hash_used_elsewhere(self, tx_hash: str, order_id: str) -> str:
         """order_ref of ANOTHER order already settled by this transaction, or ""."""

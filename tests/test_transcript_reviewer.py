@@ -30,12 +30,16 @@ def test_rulebook_has_no_negotiation_left_in_it():
 
 
 def test_rulebook_carries_both_warehouses_and_both_shipping_schedules():
-    from core.shipping import STANDARD_USD, EXPEDITED_USD, FREE_OVER_USD, US_FLAT_USD
+    from core.shipping import (STANDARD_USD, EXPEDITED_USD, FREE_OVER_USD,
+                               US_STANDARD_USD, US_OVERNIGHT_USD)
     p = tr._build_review_prompt(CUSTOMER)
     assert "CATALOG — CHINA warehouse" in p and "CATALOG — US warehouse" in p
     assert f"${STANDARD_USD} standard" in p and f"${EXPEDITED_USD} expedited" in p
     assert f"over ${FREE_OVER_USD}" in p
-    assert f"${US_FLAT_USD} flat" in p and "NO free threshold" in p
+    assert f"${US_STANDARD_USD} standard" in p and f"${US_OVERNIGHT_USD} overnight" in p
+    assert "NO free threshold" in p
+    assert "Promising overnight on a" in p          # standard is not overnight
+    assert "TESTING is on a rolling basis" in p     # "every lot tested" is flagged
 
 
 def test_rulebook_names_the_coin_switch_failure_as_high():

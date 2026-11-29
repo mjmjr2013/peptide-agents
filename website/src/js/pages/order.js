@@ -21,7 +21,7 @@ function lines(o) {
     </div>`).join('')}</div>
     <div class="totals" style="margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)">
       <div class="row"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
-      <div class="row muted"><span>Overnight shipping</span><span>${money(o.shipping)}</span></div>
+      <div class="row muted"><span>${esc(o.shipName || 'Standard')} shipping</span><span>${money(o.shipping)}</span></div>
       <div class="row total"><span>Total</span><span>${money(o.total)}</span></div>
     </div>`;
 }
@@ -32,7 +32,10 @@ function steps(o) {
   if (o.method === 'crypto') s.push(['Pay in the chat', 'Our rep replies with payment details. Your order is confirmed once payment arrives.']);
   if (o.method === 'card') s.push(['Confirmation email', `A receipt is on its way to ${esc(o.email || 'your inbox')}.`]);
   if (o.hasLabelRun) s.push(['Approve your proof', 'We email a print proof of every label. Nothing is printed until you approve it.']);
-  s.push(['Tracking', o.hasLabelRun ? 'US-stock items ship overnight, with tracking within 1–3 days. Labelled vials ship once they\'re applied.' : 'Your order ships overnight from our US warehouse. Tracking follows within 1–3 days of payment.']);
+  const how = o.shipSpeed === 'overnight' ? 'overnight' : `by standard shipping (${o.shipDetail || '2–5 business days'})`;
+  s.push(['Tracking', o.hasLabelRun
+    ? `US-stock items ship ${how}, with tracking within 1–3 days. Labelled vials ship once they're applied.`
+    : `Your order ships from our US warehouse ${how}. Tracking follows within 1–3 days of payment.`]);
   return `<ol class="ord-steps">${s.map(([t, d], i) => `<li><span class="n">${i + 1}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ol>`;
 }
 

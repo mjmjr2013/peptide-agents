@@ -4,9 +4,21 @@
   "warehouse": "us",
   "kitVials": 10,
   "shipping": {
-    "flatUsd": 15.0,
-    "whatsappFlatUsd": 30.0,
-    "service": "Overnight"
+    "default": "standard",
+    "options": [
+      {
+        "id": "standard",
+        "name": "Standard",
+        "usd": 15.0,
+        "detail": "2–5 business days"
+      },
+      {
+        "id": "overnight",
+        "name": "Overnight",
+        "usd": 30.0,
+        "detail": "Fastest option"
+      }
+    ]
   },
   "labelRates": {
     "basis": "order",

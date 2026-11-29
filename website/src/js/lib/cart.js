@@ -1,10 +1,11 @@
 // The cart. Lines hold WHAT was chosen (SKU, unit, quantity, design) and never a
 // price — totals are recomputed from the catalog on every read, so an old cart in
 // someone's browser can never carry a stale price into checkout.
-import { variant, unitPrice, priceDesign, labelRate, SHIPPING_FLAT, SHIPPING_WHATSAPP, round2, KIT_VIALS, LABELS_PER_KIT, displayName } from './catalog.js';
+import { variant, unitPrice, priceDesign, labelRate, shippingOption, DEFAULT_SHIPPING, round2, KIT_VIALS, LABELS_PER_KIT, displayName } from './catalog.js';
 import { cardMode } from './payments.js';
 
 const KEY = 'northline.cart.v1';
+const SHIP_KEY = 'northline.ship.v1';   // the shipping speed the buyer picked
 const listeners = new Set();
 
 function load() {
@@ -22,6 +23,13 @@ function valid(line) {
 }
 
 let lines = load();
+let speed = loadSpeed();
+
+function loadSpeed() {
+  let id = null;
+  try { id = localStorage.getItem(SHIP_KEY); } catch { /* ignore */ }
+  return shippingOption(id || DEFAULT_SHIPPING).id;
+}
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(lines)); } catch { /* private mode / full — cart lives for this page only */ }
@@ -29,7 +37,10 @@ function save() {
 }
 
 window.addEventListener('storage', (e) => {
-  if (e.key === KEY) { lines = load(); listeners.forEach((fn) => fn(snapshot())); }
+  if (e.key === KEY) lines = load();
+  else if (e.key === SHIP_KEY) speed = loadSpeed();
+  else return;
+  listeners.forEach((fn) => fn(snapshot()));
 });
 
 export function subscribe(fn) {
@@ -120,9 +131,21 @@ export function describe(line) {
 /** How the order will most likely be paid: card when card checkout is on, else crypto. */
 export const defaultMethod = () => (cardMode() === 'off' ? 'crypto' : 'card');
 
-/** Shipping for a payment method: the site's card rate, or Lily's rate for WhatsApp orders. */
-export function shippingFor(method = defaultMethod()) {
-  return method === 'crypto' ? SHIPPING_WHATSAPP : SHIPPING_FLAT;
+/** The shipping speed the buyer picked ('standard' | 'overnight'). */
+export const shippingSpeed = () => speed;
+
+export function setShipping(id) {
+  const next = shippingOption(id).id;
+  if (next === speed) return;
+  speed = next;
+  try { localStorage.setItem(SHIP_KEY, speed); } catch { /* ignore */ }
+  listeners.forEach((fn) => fn(snapshot()));
+}
+
+/** What a shipping speed costs. The same whichever way the order is paid — Lily
+ *  charges these on WhatsApp too. */
+export function shippingFor(id = speed) {
+  return shippingOption(id).usd;
 }
 
 export function snapshot(method = defaultMethod()) {
@@ -130,12 +153,14 @@ export function snapshot(method = defaultMethod()) {
   const rate = totalLabels ? labelRate(totalLabels) : 0;
   const priced = lines.map((l) => ({ ...l, price: priceLine(l, rate), info: describe(l) }));
   const subtotal = round2(priced.reduce((s, l) => s + l.price.total, 0));
-  const shipping = priced.length ? shippingFor(method) : 0;
+  const ship = shippingOption(speed);
+  const shipping = priced.length ? ship.usd : 0;
   return {
     lines: priced,
     count: count(),
     subtotal,
     shipping,
+    ship,
     total: round2(subtotal + shipping),
     method,
     labels: totalLabels,

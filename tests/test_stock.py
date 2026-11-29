@@ -429,16 +429,31 @@ def test_twilio_log_mode_never_refuses(monkeypatch):
     assert not ts.allow(req)
 
 
-def test_testing_promise_only_while_the_gate_enforces_it(gate_on):
+# Testing is on a ROLLING basis (Jordan, 2026-11-29). The §39 promise — every
+# lot tested, nothing on sale until its report is in — is not true, so it is gone
+# whether the gate is on or off; tests/test_us_shipping.py scans the rest.
+_OLD_TESTING_PROMISES = ("nothing goes on sale until its test report",
+                         "Every lot is sent for third-party testing",
+                         "only sell stock whose lot has passed",
+                         "new stock is being tested")
+
+
+def test_lily_says_rolling_testing_with_the_gate_on(gate_on):
     import agents.messaging_agent as ma
     gate_on([])
-    assert "nothing goes on sale until its test report" in ma._build_order_prompt("china")
+    p = ma._build_order_prompt("china")
+    assert "third-party testing on a rolling basis" in p
+    assert not [s for s in _OLD_TESTING_PROMISES if s in p]
+    gate_on([_lot("A1", "RT10")])
+    p = ma._build_order_prompt("china")
+    assert not [s for s in _OLD_TESTING_PROMISES if s in p]
 
 
-def test_no_testing_promise_with_the_gate_off():
+def test_lily_says_rolling_testing_with_the_gate_off():
     import agents.messaging_agent as ma
-    assert "nothing goes on sale until its test report" not in ma._build_order_prompt("china")
-
+    p = ma._build_order_prompt("china")
+    assert "third-party testing on a rolling basis" in p
+    assert not [s for s in _OLD_TESTING_PROMISES if s in p]
 
 
 # ── Review fixes ─────────────────────────────────────────────────────────────

@@ -132,7 +132,10 @@ def test_at_cost_orders_pay_flat_shipping_with_no_free_threshold():
     assert ma._shipping_fee("standard", 1500, free_threshold=False) == 95
     assert ma._shipping_fee("standard", 200, free_threshold=False) == 95
     assert ma._shipping_fee("expedited", 1500, free_threshold=False) == 235
-    assert ma._shipping_fee("standard", 1500, warehouse="us", free_threshold=False) == 30
+    # US: the normal flat rates too — $15 standard / $30 overnight since 2026-11-29
+    # (it was one $30 service before), and no threshold either way.
+    assert ma._shipping_fee("standard", 1500, warehouse="us", free_threshold=False) == 15
+    assert ma._shipping_fee("expedited", 1500, warehouse="us", free_threshold=False) == 30
 
 
 # ── Arming, remembering, spending ────────────────────────────────────────────

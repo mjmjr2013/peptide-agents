@@ -530,6 +530,10 @@ def order_view(order: dict, fetch_items) -> dict:
         "name": f.get("ship_name", ""),
         "address": _address(f),
         "phone": f.get("ship_phone", ""),
+        # The speed the customer paid for (core.shipping.shipping_option) — US
+        # standard/overnight, China standard/expedited. Blank on orders taken
+        # before 2026-11-29 and on deal orders.
+        "shipping": (f.get("shipping") or "").strip().lower(),
         "kits": sum(p["kits"] for p in views),
         "ordered_at": ordered_at,
         "ordered_label": pretty_date(ordered_at),

@@ -255,15 +255,13 @@ def get_catalog_text(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False,
 def _stock_header(warehouse: str, available: set[str]) -> str:
     where = "US" if warehouse == WAREHOUSE_US else "CHINA"
     if not available:
-        return (f"STOCK — {where} WAREHOUSE: NOTHING IS IN STOCK RIGHT NOW. New stock is being "
-                "tested and nothing goes on sale until its test report is in. Do NOT quote "
+        return (f"STOCK — {where} WAREHOUSE: NOTHING IS IN STOCK RIGHT NOW. Do NOT quote "
                 "prices, do NOT send the price list and do NOT take an order. Tell the buyer "
-                "warmly that we are restocking, that new stock is being tested, and to check "
-                "back with you soon.\n\n")
+                "warmly that we are restocking and to check back with you soon.\n\n")
     return (f"STOCK — {where} WAREHOUSE: ONLY the products listed below are in stock and can "
             "be ordered. Every other product, including anything on the full price sheet that "
             "is not below, is OUT OF STOCK right now: say so plainly, never quote it and never "
-            "put it on an order. We only sell stock whose lot has passed third-party testing.\n\n")
+            "put it on an order.\n\n")
 
 
 def _catalog_rows_text(warehouse: str, at_cost: bool, keep: set[str] | None) -> str:
@@ -341,14 +339,16 @@ def build_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE,
         return keep is None or sku.upper() in keep
 
     if warehouse == WAREHOUSE_US:
+        from core import shipping          # here, not at the top: shipping imports pricing
         head = ["*NORTHLINE GROUP — US WAREHOUSE*",
-                "US domestic stock • express shipping • $30 flat",
+                f"US domestic stock • shipping ${shipping.US_STANDARD_USD} standard "
+                f"({shipping.US_STANDARD_DAYS}) or ${shipping.US_OVERNIGHT_USD} overnight",
                 "Price per vial / per kit of 10", ""]
         body = [f"*{r['sheet_label']}* — ${int(r['vial_price'])}/vial | "
                 f"${int(r['kit_price'])}/kit" for r in US_CATALOG if ok(r["sku"])]
         tail = ["", "Reply with a product name to order. 🧬"]
         if keep is not None:
-            head[1:1] = ["*In stock now* — every lot tested before it goes on sale"]
+            head[1:1] = ["*In stock now*"]
         return _chunk(head + body + tail)
 
     head = ["*NORTHLINE GROUP — PRICE LIST*",
@@ -364,7 +364,7 @@ def build_price_list_messages(warehouse: str = DEFAULT_WAREHOUSE,
             for p, rows in grouped.items()]
     tail = ["", "Reply with a product name for a quote, or to place an order. 🧬"]
     if keep is not None:
-        head[1:1] = ["*In stock now* — every lot tested before it goes on sale"]
+        head[1:1] = ["*In stock now*"]
     return _chunk(head + body + tail)
 
 

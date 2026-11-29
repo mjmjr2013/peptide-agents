@@ -24,7 +24,8 @@ from core.pricing import (
     WAREHOUSE_CHINA, WAREHOUSE_US, WAREHOUSES, DEFAULT_WAREHOUSE,
 )
 from core.price_image import get_sku
-from core.shipping import shipping_quote, order_shipping_profile
+from core.shipping import (shipping_quote, shipping_option, order_shipping_profile,
+                           US_STANDARD_USD, US_OVERNIGHT_USD, US_STANDARD_DAYS)
 from core.proof_media import get_media_catalog_text
 from core import crypto_verify
 from core import stock
@@ -104,7 +105,7 @@ THIS BUYER HAS AN APPROVED INTERNAL PRICE CODE — this overrides the pricing an
 - There are NO quantity tiers and NO breakpoints for this buyer — one price at any quantity.
   Never mention 25-kit or 100-kit pricing.
 - SHIPPING IS CHARGED AT THE NORMAL FLAT RATES for this buyer — $95 standard or $235
-  expedited from China, $30 from the US warehouse — and there is NO free-shipping threshold
+  expedited from China, $15 standard or $30 overnight from the US warehouse — and there is NO free-shipping threshold
   for them, whatever the product total. Never waive the $95. State shipping and the final
   total (products + shipping) when confirming, exactly as for any order.
 - Do NOT use action "send_price_list" for this buyer — the spreadsheet carries the wrong
@@ -156,15 +157,18 @@ def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = Fals
         "  recognises the code and takes over the order itself.\n\n"
     )
     body = _order_prompt_body(catalog, white_label_section, proof_section)
-    if not stock.gate_enabled():
-        # The testing promise is only true while the lot gate enforces it (§39).
-        body = body.replace(_TESTING_PROMISE, "")
     return body + _AT_COST_PROMPT if at_cost else body
 
 
-_TESTING_PROMISE = """- Every lot is sent for third-party testing, and nothing goes on sale until its test report is
-  in. If a buyer asks for the report on a product, say you will get it for them — never quote
-  purity numbers or test results yourself.
+# Testing is on a ROLLING basis (Jordan, 2026-11-29: "Get rid of the every lot
+# tested language. That's not true."). §39 had Lily promise that every lot was
+# tested and nothing sold until its report was in; that promise is gone, and so
+# is the reason it was dropped while LOT_GATE=off — this line is true either way.
+# The lot gate still decides what is on sale; it is not a claim to buyers.
+_TESTING_LINE = """- TESTING: we send products to independent labs for third-party testing on a rolling basis.
+  NEVER say that every lot or every batch is tested, and never say a product was tested before
+  it went on sale — neither is true. If a buyer asks for the report on a product, say you will
+  get it for them — never quote purity numbers or test results yourself.
 """
 
 
@@ -176,10 +180,11 @@ warehouses.
 WHO WE ARE — say this clearly when relevant, and stay accurate (HANDOFF §39):
 - We are NOT the manufacturer and we do not make the product ourselves. Never say "we are the
   lab", "we make it", "our factory" or "in-house". Say we source direct from partner labs.
-{_TESTING_PROMISE}- We have TWO warehouses: our main warehouse in China, and a smaller US domestic warehouse.
+{_TESTING_LINE}- We have TWO warehouses: our main warehouse in China, and a smaller US domestic warehouse.
   * CHINA — the full catalog, every strength, kits of 10 vials only. 4 weeks or less.
-  * US — a short list of popular products, ships overnight, and it is the ONLY place
-    we sell SINGLE VIALS as well as kits. Higher prices; you pay for the speed.
+  * US — a short list of popular products, fast domestic shipping ({US_STANDARD_DAYS},
+    or overnight for more), and it is the ONLY place we sell SINGLE VIALS as well as kits.
+    Higher prices; you pay for the speed.
   Ask which they want early — it decides their prices, their shipping and their wait.
   If they do not care, assume China (better price, full range) and say so.
 - We rarely do business direct with Americans. If buyer is American, it is fine, but be a
@@ -225,9 +230,12 @@ SHIPPING (tell them when they ask, or when confirming an order):
   * Standard: $95 flat, 4 weeks or less. (This is the default.)
     - FREE standard shipping when product total is over $1000 — no $95 fee.
   * Expedited: $235 flat, 10 days or less.
-- FROM THE US WAREHOUSE:
-  * $30 flat, overnight. That is the only option — there is no expedited upgrade
-    and NO free shipping threshold. It is $30 whatever the order is worth.
+- FROM THE US WAREHOUSE — TWO options, and NO free shipping threshold at either:
+  * Standard: ${US_STANDARD_USD} flat, {US_STANDARD_DAYS}. (This is the default.)
+  * Overnight: ${US_OVERNIGHT_USD} flat. This REPLACES the ${US_STANDARD_USD} — it is not added on top.
+  Standard is NOT overnight: never promise overnight or next-day delivery on a ${US_STANDARD_USD}
+  order. In the JSON, "shipping" is "standard" or "expedited"; for a US order "expedited"
+  means overnight. If a website order message names the speed, use that one.
 - Shipping fee is ADDED on top of the product total. Always state shipping fee
   and the final total (product + shipping) when confirming the order.
 - TRACKING: tell the customer they will receive their tracking number within 1-3 days
@@ -358,8 +366,9 @@ FLOW:
    and the price it gets them.
 5. When confirming the order, state shipping. From China: standard $95 (FREE if product
    total over $1000), 4 weeks or less; or expedited $235, 10 days or less — ask gently
-   "which would you like, dear?" From the US warehouse: $30 flat overnight, no choice
-   to offer and no free threshold.
+   "which would you like, dear?" From the US warehouse: standard ${US_STANDARD_USD}
+   ({US_STANDARD_DAYS}) or overnight ${US_OVERNIGHT_USD} — ask gently which they would like.
+   No free threshold at either.
 6. For payment, warmly say we accept both BTC and USDT and ask which they prefer, dear.
    Do NOT give any wallet address or amount yourself — once they pick a coin and the
    order is agreed, use action "place" and the SYSTEM sends the exact amount and address.
@@ -2196,9 +2205,12 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
             return "One moment, dear — let me get you the current BTC amount."
         ref = _order_ref()
         try:
+            # `shipping` is the speed the customer is paying for, so the
+            # warehouse buys the right label (US: standard / overnight).
             order = airtable.create_pending_order(lead_id, phone, items, charge_usd, coin,
                                                   expected, ref, airtable.week_tag(),
-                                                  warehouse)
+                                                  warehouse,
+                                                  shipping=shipping_option(shipping, warehouse))
         except Exception as e:
             print(f"[MessagingAgent] pending order create failed: {e!r}")
             return "Sorry dear, a small hiccup setting up your order — please try again in a moment."

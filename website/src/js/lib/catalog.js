@@ -6,10 +6,15 @@ import data from '../../data/catalog.json';
 
 export const CATALOG = data;
 export const KIT_VIALS = data.kitVials;
-// Card checkout on the site ships US stock for SHIPPING_FLAT; an order handed to
-// WhatsApp (crypto) is quoted by Lily at her US rate, SHIPPING_WHATSAPP.
-export const SHIPPING_FLAT = data.shipping.flatUsd;
-export const SHIPPING_WHATSAPP = data.shipping.whatsappFlatUsd;
+// US shipping: two speeds (standard / overnight), the same for card checkout and
+// for orders handed to WhatsApp, where Lily charges exactly these (core/shipping.py).
+export const SHIPPING_OPTIONS = data.shipping.options;
+export const DEFAULT_SHIPPING = data.shipping.default;
+/** A shipping option by id ('standard' | 'overnight'); unknown ids get the default. */
+export const shippingOption = (id) => SHIPPING_OPTIONS.find((o) => o.id === id)
+  || SHIPPING_OPTIONS.find((o) => o.id === DEFAULT_SHIPPING);
+/** Totals-row label: "Standard shipping · 2–5 business days" / "Overnight shipping". */
+export const shippingLabel = (o) => (o.id === 'standard' ? `${o.name} shipping · ${o.detail}` : `${o.name} shipping`);
 export const LABEL_RATES = data.labelRates;
 
 const bySku = new Map();

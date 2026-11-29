@@ -25,7 +25,8 @@ TWO THINGS LIVE HERE and they are deliberately separate:
 
   2. `shipping_quote()` — WHAT THE CUSTOMER PAYS. China is unchanged: $95
      standard, free over $1,000, $235 expedited, decided on dollars. The US
-     warehouse added on 2026-09-03 is a flat $30 with no threshold at all.
+     warehouse (added 2026-09-03) is $15 standard or $30 overnight — two speeds
+     since 2026-11-29 — with no threshold at all.
 
 HOW THE BAC WATER HOLE WAS ACTUALLY CLOSED (Jordan, 2026-08-31). Not by denying
 free shipping to heavy orders — by pricing the carriage into the product. Bac
@@ -225,25 +226,46 @@ def _split_capped(kits: list[tuple]) -> list[list[tuple]]:
 # China: the live numbers, unchanged. Daniel's 2026-09-03 note quotes the same
 # $95 / free-over-$1,000, so nothing moved on that side.
 #
-# US warehouse (new, 2026-09-03): $30 flat and that is the whole rule. It is an
-# overnight domestic label on stock already in the country, so there is no
-# expedited tier to sell and NO free-shipping threshold — still $30 on a $5,000
-# order. Do not "fix" that by copying FREE_OVER_USD across: the China threshold
-# buys a four-week consolidated freight lane, and a domestic overnight label
-# costs what it costs whatever is in the box.
+# US warehouse: TWO speeds since 2026-11-29, the same on WhatsApp and on the
+# website. Jordan: "$15 flat no matter what, and then depending on the speed that
+# they want, like overnight, it would be a $30 charge for faster shipping" — and
+# the $30 is the whole charge, not $15 + $30 (asked and answered the same day).
+#
+#     standard   $15   2-5 business days   the default
+#     overnight  $30   charged INSTEAD of the $15
+#
+# Until that day the US was one service, $30 overnight, and every piece of copy
+# said "ships overnight". Standard is NOT overnight: never promise overnight
+# delivery on a $15 order. Still NO free-shipping threshold at either speed —
+# $15 on a $5,000 order. Do not "fix" that by copying FREE_OVER_USD across: the
+# China threshold buys a four-week consolidated freight lane, and a domestic
+# label costs what it costs whatever is in the box.
 STANDARD_USD = 95
 EXPEDITED_USD = 235
 FREE_OVER_USD = 1000
 
-US_FLAT_USD = 30
+US_STANDARD_USD = 15
+US_OVERNIGHT_USD = 30
+US_STANDARD_DAYS = "2-5 business days"
 
-# Website card checkout (northlinesupplies.com), US stock: $15 flat (Jordan,
-# 2026-11-29). WEBSITE ONLY — nothing in the agent reads this, so Lily keeps
-# quoting US_FLAT_USD on WhatsApp, and a website order handed to WhatsApp to pay
-# in crypto is shown at US_FLAT_USD too, so the site never promises a price the
-# agent will not charge. Read by tools/build_site_catalog.py and the web order
-# endpoint; tests/test_site_catalog.py pins the site to it.
-WEB_US_FLAT_USD = 15
+
+def shipping_option(shipping: str | None,
+                    warehouse: str = pricing.DEFAULT_WAREHOUSE) -> str:
+    """The speed an order is charged for, in that warehouse's own word.
+
+    This is what goes on the order record (Airtable `shipping`) and what the
+    warehouse manifest prints, so the crew buys the label the customer paid for.
+
+    US: "overnight" for "overnight" or "expedited" (Lily's JSON uses one
+    vocabulary for both warehouses, so "expedited" from the US means overnight),
+    otherwise "standard". China: "expedited" only for "expedited" — the test
+    shipping_quote has always applied — otherwise "standard". Missing or unknown
+    is standard on both sides: the cheaper option, and what China already did.
+    """
+    s = (shipping or "").strip().lower()
+    if warehouse == pricing.WAREHOUSE_US:
+        return "overnight" if s in ("overnight", "expedited") else "standard"
+    return "expedited" if s == "expedited" else "standard"
 
 
 def shipping_quote(shipping: str, product_subtotal: float,
@@ -265,9 +287,10 @@ def shipping_quote(shipping: str, product_subtotal: float,
     a customer perk keyed to a retail subtotal, and at cost the flat rate is
     always charged (Jordan, 2026-09-13).
     """
+    speed = shipping_option(shipping, warehouse)
     if warehouse == pricing.WAREHOUSE_US:
-        return US_FLAT_USD
-    if shipping == "expedited":
+        return US_OVERNIGHT_USD if speed == "overnight" else US_STANDARD_USD
+    if speed == "expedited":
         return EXPEDITED_USD
     if free_threshold and product_subtotal > FREE_OVER_USD:
         return 0

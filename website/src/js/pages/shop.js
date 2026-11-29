@@ -61,7 +61,7 @@ onStock((st) => {
   stockBanner.hidden = !none;
   stockBanner.innerHTML = st.status === 'error'
     ? "<strong>We couldn't check stock just now.</strong> Please try again in a minute, or ask on WhatsApp."
-    : "<strong>We're restocking.</strong> Every lot is third-party tested, and products go on sale here as each lot is released. Prices below are what you'll pay.";
+    : "<strong>We're restocking.</strong> Products go back on sale here as new stock is released. Prices below are what you'll pay.";
 });
 bindProductClicks(grid);
 openFromHash();

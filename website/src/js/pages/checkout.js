@@ -1,7 +1,7 @@
 import { boot } from '../lib/boot.js';
 import '../../styles/checkout.css';
 import * as cart from '../lib/cart.js';
-import { money, cents, variant, KIT_VIALS } from '../lib/catalog.js';
+import { money, cents, variant, KIT_VIALS, SHIPPING_OPTIONS, shippingLabel } from '../lib/catalog.js';
 import { SITE } from '../lib/config.js';
 import { cardMode, mountCardFields, submitCardOrder } from '../lib/payments.js';
 import { waLink, orderMessage } from '../lib/whatsapp.js';
@@ -139,7 +139,7 @@ function summaryHTML(snap) {
     <div class="co-lines">${lines}</div>
     <div class="totals">
       <div class="row"><span>Subtotal</span><span>${money(snap.subtotal)}</span></div>
-      <div class="row muted"><span>${snap.method === 'crypto' ? 'Overnight shipping · WhatsApp rate' : 'Overnight shipping · flat'}</span><span>${money(snap.shipping)}</span></div>
+      <div class="row muted"><span>${esc(shippingLabel(snap.ship))}</span><span>${money(snap.shipping)}</span></div>
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
     ${snap.hasLabelRun ? '<p class="co-note">We email you a print proof of every custom label. Nothing is printed until you approve it, and the labelled vials ship once they are applied.</p>' : ''}`;
@@ -151,6 +151,23 @@ function upgradeThumbs(root) {
     snapshot(img.dataset.sku).then((url) => { if (url) { img.src = url; img.parentElement.classList.remove('is-label'); } });
   });
 }
+
+// ── shipping speed ───────────────────────────────────────────────────────────
+// Standard or overnight, at the same price whichever way the order is paid.
+function renderShipping() {
+  const current = cart.shippingSpeed();
+  $('[data-ship-opts]').innerHTML = SHIPPING_OPTIONS.map((o) => `
+    <label class="pay-opt">
+      <input type="radio" name="shipSpeed" value="${o.id}" ${o.id === current ? 'checked' : ''}>
+      <strong>${esc(o.name)}</strong>
+      <small>${esc(o.detail)}</small>
+      <span class="opt-price">${money(o.usd)}</span>
+    </label>`).join('');
+}
+
+$('[data-ship-opts]').addEventListener('change', (e) => {
+  if (e.target.name === 'shipSpeed') cart.setShipping(e.target.value);
+});
 
 // ── payment methods ──────────────────────────────────────────────────────────
 const mode = cardMode();
@@ -279,6 +296,7 @@ async function buildPayload(token, info) {
   return {
     items: snap.lines.filter((l) => l.type === 'product').map((l) => ({ sku: l.sku, unit: l.unit, qty: l.qty })),
     labelRuns: runs,
+    shippingSpeed: snap.ship.id,
     ...info,
     payment: { method: 'card', token: token.token, card: { type: token.card?.type, last4: (token.card?.number || '').slice(-4) } },
     acknowledged: { age21: true, researchUseOnly: true, terms: true, at: new Date().toISOString() },
@@ -292,6 +310,7 @@ function rememberOrder(extra) {
     ...extra,
     createdAt: new Date().toISOString(),
     subtotal: snap.subtotal, shipping: snap.shipping, total: snap.total,
+    shipSpeed: snap.ship.id, shipName: snap.ship.name, shipDetail: snap.ship.detail,
     hasLabelRun: snap.hasLabelRun,
     lines: snap.lines.map((l) => ({
       title: l.info.title,
@@ -359,8 +378,10 @@ function render() {
   box.innerHTML = stockState().status === 'error'
     ? '<strong>We couldn\'t check stock just now.</strong><p>Please try again in a minute, or order on WhatsApp.</p>'
     : `<strong>${blocked.length === 1 ? 'An item in your cart is' : 'Some items in your cart are'} restocking</strong>
-      <p>Every lot is tested before it goes on sale. Remove these to check out — they'll be back on the shop as their lots are released.</p>
+      <p>Remove these to check out — they'll be back on the shop as new stock is released.</p>
       <ul>${blocked.map((l) => `<li><span>${esc(l.info.title)}</span><button class="link-btn" type="button" data-drop="${l.id}">Remove</button></li>`).join('')}</ul>`;
+  // the speed can change in another tab's cart; keep the radios in step
+  $$('input[name=shipSpeed]').forEach((r) => { r.checked = r.value === snap.ship.id; });
   const html = summaryHTML(snap);
   $('[data-summary]').innerHTML = html;
   $('[data-summary-mobile]').innerHTML = html.replace('<h2>Order summary</h2>', '');
@@ -371,6 +392,7 @@ function render() {
 
 $('[data-demo-banner]').hidden = mode !== 'demo';
 renderMethods();
+renderShipping();
 restoreForm();
 $('[data-address="bill"]').hidden = form.elements.billingSame.checked;
 cart.subscribe(() => render());

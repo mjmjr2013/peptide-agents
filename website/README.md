@@ -37,12 +37,14 @@ Every price on the site comes from `core/price_sheets.py` (`US_ROWS`: one price 
 vial and per 10-vial kit, any quantity), the label rate card in `core/white_label.py`
 (`TIERS`, the same card Lily quotes on WhatsApp: labels come only with the vials they go on,
 one per vial, applied free; no minimum; ONE rate for every label on the order by its total
-label count — 50¢ up to 500, 40¢ to 1,000, 30¢ to 2,000, 20¢ to 5,000, 10¢ above), and two
-flat US shipping charges in `core/shipping.py`: `WEB_US_FLAT_USD` ($15, card checkout
-on the site) and `US_FLAT_USD` ($30, Lily's WhatsApp rate — what a site order handed to
-WhatsApp for crypto is shown at). While card checkout is off, WhatsApp is the only way to
-pay, so the site shows $30. Shipping amounts in page copy are `<span data-ship>` /
-`<span data-ship-wa>` elements filled from the catalog; a test keeps their fallback text in step. `tools/build_site_catalog.py` joins
+label count — 50¢ up to 500, 40¢ to 1,000, 30¢ to 2,000, 20¢ to 5,000, 10¢ above), and the
+two US shipping speeds in `core/shipping.py` (2026-11-29): `US_STANDARD_USD` ($15, 2–5
+business days, the default) and `US_OVERNIGHT_USD` ($30 — instead of the $15, not on top).
+They are the same on card checkout and on WhatsApp, where Lily offers both. The buyer picks
+at checkout (`cart.setShipping`); the WhatsApp hand-off names the speed. Never promise
+overnight for standard. Shipping amounts in page copy are `<span data-ship>` (standard) /
+`<span data-ship="overnight">` and `<span data-ship-days>` elements filled from the catalog;
+a test keeps their fallback text in step. `tools/build_site_catalog.py` joins
 them with `src/data/product-copy.json` and writes `src/data/catalog.json`:
 
 ```bash
@@ -97,6 +99,7 @@ data never touches this site or our servers (PCI SAQ A). Collect.js returns a si
   "billing":  { /* same shape */ },
   "payment":  { "method": "card", "token": "<Collect.js payment_token>", "card": { "type": "visa", "last4": "4242" } },
   "acknowledged": { "age21": true, "researchUseOnly": true, "terms": true, "at": "ISO-8601" },
+  "shippingSpeed": "standard",                                     // "standard" | "overnight"
   "client":   { "subtotal": 250, "shipping": 15, "total": 265, "currency": "USD" }
 }
 ```
@@ -105,8 +108,8 @@ The server should:
 
 1. Re-price every line from `core/price_sheets.py` (`US_ROWS` vial/kit prices; labels with
    `core/white_label.label_fee(total labels on the whole order)` — one rate for all of them,
-   kits × 10 labels, no minimum; shipping `core/shipping.WEB_US_FLAT_USD`,
-   the site's card rate — not `US_FLAT_USD`, which is Lily's).
+   kits × 10 labels, no minimum; shipping `core/shipping.shipping_quote(shippingSpeed, …,
+   warehouse="us")` — $15 standard or $30 overnight).
    Reject the order if its total differs from `client.total` — never charge the browser's number.
 2. Charge with `POST https://seamlesschex.transactiongateway.com/api/transact.php`
    (form-encoded): `type=sale`, `security_key=<PRIVATE key, server env only>`,
@@ -114,7 +117,9 @@ The server should:
    The reply is URL-encoded: `response=1` approved, `2` declined, `3` error, plus
    `responsetext`, `transactionid`, `authcode`, `avsresponse`, `cvvresponse`.
 3. Record the order where WhatsApp orders go (Airtable), so the manifest, warehouse and
-   tracking flow handle it unchanged; store the label artwork on it.
+   tracking flow handle it unchanged — with `shipping` set to
+   `core/shipping.shipping_option(shippingSpeed, "us")`, which the manifest shows the crew;
+   store the label artwork on it.
 4. For label runs: email the customer a proof, and only send the factory job
    (`core/factory.py`) after they approve it.
 5. Answer `{ "ok": true, "orderId": "NL-YYYYMMDD-XXXX", "total": 265, "status": "paid" }`,
@@ -128,7 +133,7 @@ the signing key from the gateway's Settings → Webhooks page.
 ## Crypto via WhatsApp
 
 Choosing crypto at checkout opens WhatsApp with the order already written out (items,
-totals, US warehouse, shipping address) for Lily to take from there. Nothing is charged on
+totals, the shipping speed, US warehouse, shipping address) for Lily to take from there. Nothing is charged on
 the site. The number lives in `src/js/lib/config.js`.
 
 ## Custom labels

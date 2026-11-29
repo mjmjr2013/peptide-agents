@@ -58,9 +58,14 @@ def test_label_rates_and_shipping_come_from_the_code():
     data = _committed()
     rates = data["labelRates"]
     assert [(t["min"], t["max"], t["rate"]) for t in rates["tiers"]] == list(white_label.TIERS)
-    # the site's card rate is its own constant; WhatsApp hand-offs use Lily's rate
-    assert data["shipping"]["flatUsd"] == float(shipping.WEB_US_FLAT_USD)
-    assert data["shipping"]["whatsappFlatUsd"] == float(shipping.US_FLAT_USD)
+    # two US speeds, the same on card checkout and on WhatsApp (2026-11-29)
+    ship = data["shipping"]
+    assert ship["default"] == "standard"
+    opts = {o["id"]: o for o in ship["options"]}
+    assert list(opts) == ["standard", "overnight"]
+    assert opts["standard"]["usd"] == float(shipping.US_STANDARD_USD)
+    assert opts["overnight"]["usd"] == float(shipping.US_OVERNIGHT_USD)
+    assert opts["standard"]["detail"] == shipping.US_STANDARD_DAYS.replace("-", "–")
 
 
 def _source_pages():
@@ -69,19 +74,26 @@ def _source_pages():
 
 
 def test_shipping_amounts_in_page_copy_match_the_code():
-    """Page copy carries shipping amounts only inside <span data-ship> (card rate) or
-    <span data-ship-wa> (WhatsApp rate). The script fills them from the catalog, but
-    their text is what search engines and no-JS visitors see, so it must match too —
-    and a bare "$NN flat" anywhere else would be a copy nobody updates."""
+    """Page copy carries shipping amounts only inside <span data-ship> (standard) or
+    <span data-ship="overnight">, and the standard delivery time inside
+    <span data-ship-days>. The script fills them from the catalog, but their text is
+    what search engines and no-JS visitors see, so it must match too — and a bare
+    "$NN flat" anywhere else would be a copy nobody updates."""
     data = _committed()
-    web, wa = int(data["shipping"]["flatUsd"]), int(data["shipping"]["whatsappFlatUsd"])
-    spans = re.compile(r'<span data-ship(-wa)?>\$(\d+)</span>')
+    opts = {o["id"]: o for o in data["shipping"]["options"]}
+    spans = re.compile(r'<span data-ship(?:="(\w+)")?>\$(\d+)</span>')
+    days = re.compile(r'<span data-ship-days>([^<]*)</span>')
     checked = 0
     for page in _source_pages():
         html = page.read_text()
+        assert "data-ship-wa" not in html, f"{page.name}: the WhatsApp-only rate is gone"
         for m in spans.finditer(html):
-            assert int(m.group(2)) == (wa if m.group(1) else web), f"{page.name}: {m.group(0)}"
+            speed = m.group(1) or "standard"
+            assert speed in opts, f"{page.name}: unknown speed {m.group(0)}"
+            assert int(m.group(2)) == int(opts[speed]["usd"]), f"{page.name}: {m.group(0)}"
             checked += 1
+        for m in days.finditer(html):
+            assert m.group(1) == opts["standard"]["detail"], f"{page.name}: {m.group(0)}"
         bare = re.findall(r'\$\d+(?=\s*flat)|flat \$\d+', spans.sub("", html))
         assert bare == [], f"{page.relative_to(SITE)} has a hardcoded shipping amount: {bare}"
     assert checked >= 5, "expected the shipping amounts in the page copy to be data-ship spans"

@@ -7,6 +7,9 @@ export function waLink(text = "Hi — I'd like to ask about a compound.") {
   return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 }
 
+/** "standard, 2–5 business days" / "overnight" — Lily reads the speed from this. */
+const shipLabel = (o) => (o.id === 'standard' ? `standard, ${o.detail}` : o.name.toLowerCase());
+
 export function orderMessage(snap, contact = {}) {
   const rows = [];
   for (const l of snap.lines) {
@@ -23,7 +26,7 @@ export function orderMessage(snap, contact = {}) {
     '',
     ...rows,
     '',
-    `Subtotal ${money(snap.subtotal)} · Shipping ${money(snap.shipping)} (overnight) · Total ${money(snap.total)}`,
+    `Subtotal ${money(snap.subtotal)} · Shipping ${money(snap.shipping)} (${shipLabel(snap.ship)}) · Total ${money(snap.total)}`,
   ];
   if (snap.hasLabelRun) lines.push('', "I designed my label on the website — I'll send my logo here.");
   const who = [contact.name, contact.email].filter(Boolean).join(' · ');

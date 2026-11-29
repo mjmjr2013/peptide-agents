@@ -1,7 +1,7 @@
 // Shared chrome: header behaviour, mobile menu, cart drawer, toasts and the
 // WhatsApp links. Every page calls initChrome() once.
 import * as cart from './cart.js';
-import { money, cents, variant, KIT_VIALS } from './catalog.js';
+import { money, cents, variant, KIT_VIALS, shippingOption, shippingLabel } from './catalog.js';
 import { waLink, orderMessage } from './whatsapp.js';
 import { lockScroll } from './motion.js';
 import { cachedSnapshot } from '../vial/snapshots.js';
@@ -169,9 +169,10 @@ function renderCart(snap) {
   foot.innerHTML = `
     <div class="totals">
       <div class="row"><span>Subtotal</span><span>${money(snap.subtotal)}</span></div>
-      <div class="row muted"><span>Overnight shipping · flat</span><span>${money(snap.shipping)}</span></div>
+      <div class="row muted"><span>${esc(shippingLabel(snap.ship))}</span><span>${money(snap.shipping)}</span></div>
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
+    ${snap.ship.id === 'standard' ? `<p class="tiny muted" style="margin:10px 0 0">Need it faster? Choose overnight (${money(shippingOption('overnight').usd)}) at checkout.</p>` : ''}
     ${snap.hasLabelRun ? '<p class="tiny muted" style="margin:12px 0 0">Label runs: we email you a print proof — nothing prints until you approve it.</p>' : ''}
     ${blocked.size ? '<p class="line-warn" style="margin:12px 0 0">Some items are restocking. Remove them to check out.</p>' : ''}
     <a class="btn btn--navy btn--block btn--lg ${blocked.size ? 'is-disabled' : ''}" style="margin-top:16px" href="/checkout/" ${blocked.size ? 'aria-disabled="true" tabindex="-1"' : ''}>Checkout ${icons.arrow}</a>
