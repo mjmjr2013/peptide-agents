@@ -3246,3 +3246,27 @@ a report in Airtable `Lots` (warehouse US) — the same rule Lily follows. The b
 `Lots` at most every 5 minutes; the site caches the answer for 60 s. To stop selling something, set
 its lot to `sold out`. `Lots.kits_received` exists but nothing counts it down — live counts
 (Daniel's QR-picking idea, §33) would be a new feature.
+
+### Deployed (2026-11-29)
+- **Railway LIVE `0f9ad65`**, health ok, forced by SHA with the token Jordan pasted into chat
+  earlier (he OK'd reusing it once more — it still has to be revoked, and a fresh one saved to
+  `.env`). `main` HEAD after this is a docs-only HANDOFF commit; that is expected.
+  `GET /api/web/stock` unchanged: `{"gate":true,"ok":true,"skus":[],"warehouse":"us"}` — no US
+  lot released yet. The served US sheet (`/Northline_US_Warehouse_Price_List.xlsx`) reads
+  "$15 standard (2-5 business days) or $30 overnight".
+- **Site:** preview `site-check.northline-87s.pages.dev`, then production `northlinesupplies.com`
+  (published only after Railway was confirmed live, so the site never hands Lily a $15 order she
+  does not know). Every page fetched and checked: no old testing or overnight claims.
+- Tests: 1417 passed in the clean worktree; 1586 passed in the main checkout with the uncommitted
+  §36–38 label work present.
+
+### ⚠️ Still open
+- **Airtable `Orders.shipping` does not exist yet.** Creating it (`tools/add_order_shipping_field.py`)
+  was blocked by Claude Code's safety check — a schema change on the production base needs Jordan's
+  say-so. Until it exists, orders are written WITHOUT the speed (fail-open, logged once per
+  process) and the manifest shows no badge, so an overnight order looks like any other. Add it
+  BEFORE the first US lot is released: `python3 tools/add_order_shipping_field.py` from
+  `~/peptide-agents`, or by hand in Airtable — Orders → new field, type "Single line text", named
+  exactly `shipping`. No deploy needed; the next order picks it up.
+- Revoke the Railway token that was pasted into chat; save a fresh one in `.env`.
+- Shipping and Refunds pages are still drafts; the Shipping page now states the two speeds.
