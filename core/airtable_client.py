@@ -3,6 +3,12 @@ from pyairtable import Api
 from config import settings
 
 
+class TxAlreadyUsed(Exception):
+    """A transaction hash is already the payment of record on another order.
+    Raised by `mark_order_paid` so one on-chain payment can never settle two
+    orders (HANDOFF §39)."""
+
+
 class AlreadyPaid(Exception):
     """An order already carries a real transaction hash. Raised instead of
     overwriting it — see `claim_warehouse_fee`."""
@@ -166,6 +172,13 @@ class AirtableClient:
 
     # ── Orders ─────────────────────────────────────────────────────────────
 
+    def update_order(self, record_id: str, **fields) -> dict:
+        """Write fields on one order. The payment watcher's `payment_flagged` write
+        called this for months after §22 deleted it (2026-08-17): every write
+        raised, was swallowed, and a near-miss payment was never actually flagged
+        — so ops were re-emailed about it every watcher cycle. Restored in §39."""
+        return self.orders.update(record_id, fields)
+
     def get_order(self, record_id: str) -> dict:
         return self.orders.get(record_id)
 
@@ -266,7 +279,7 @@ class AirtableClient:
         if order is None:
             order = self.orders.create(fields)
         for it in items:
-            self.order_items.create({
+            item_fields = {
                 "item": f"{order_ref} · {it['product']} {it['spec']}".strip(),
                 "Order": [order["id"]],
                 "product": it["product"],
@@ -274,14 +287,67 @@ class AirtableClient:
                 "kits": int(it["kits"]),
                 "supplier_sku": it.get("sku") or "",
                 "line_total": it.get("line_total") or 0,
-            })
+            }
+            self._create_order_item(item_fields, it.get("sku") or "", warehouse)
         return order
+
+    def _create_order_item(self, fields: dict, sku: str, warehouse: str) -> dict:
+        """One Order Items row, with the released lot(s) it will be filled from.
+
+        LOT TRACEABILITY (HANDOFF §39). `lot` records which released lot(s) of
+        this SKU were on sale at this warehouse when the order was taken, so a
+        lot found bad later can be traced to the orders it reached. Same
+        fail-open rule as `warehouse` above: if the Order Items table has no
+        `lot` field yet, the row is written without it — never lose the order.
+        """
+        lots = []
+        if sku and self._lot_field_ok:
+            try:
+                from core import stock
+                lots = stock.released_lots(sku, warehouse or "china")
+            except Exception as e:
+                print(f"[Airtable] lot lookup failed for {sku}: {e!r}")
+        if lots and self._lot_field_ok:
+            try:
+                return self.order_items.create({**fields, "lot": ", ".join(lots)})
+            except Exception as e:
+                if "UNKNOWN_FIELD_NAME" not in str(e):
+                    raise
+                self._lot_field_ok = False
+                print("[Airtable] Order Items has no 'lot' field — run "
+                      "tools/create_lots_table.py. Continuing without it.")
+        return self.order_items.create(fields)
+
+    _lot_field_ok = True
 
     # Flipped False the first time Airtable says the column does not exist, so
     # the retry above happens once per process rather than once per order.
     _warehouse_field_ok = True
 
+    def tx_hash_used_elsewhere(self, tx_hash: str, order_id: str) -> str:
+        """order_ref of ANOTHER order already settled by this transaction, or ""."""
+        tx = (tx_hash or "").strip().lower()
+        if not tx or not tx.isalnum():
+            return ""                   # chain hashes are hex/alnum; anything else is not ours
+        for o in self.orders.all(formula=f"LOWER({{tx_hash}})='{tx}'"):
+            if o["id"] != order_id:
+                return o["fields"].get("order_ref") or o["id"]
+        return ""
+
     def mark_order_paid(self, order_id: str, tx_hash: str, paid_at_iso: str) -> dict:
+        """Mark an order paid by an on-chain transaction.
+
+        ONE PAYMENT, ONE ORDER (HANDOFF §39). Payments are matched by amount on a
+        shared address, and after a redeploy the reactive path looks back 7 days,
+        so the same transfer could otherwise be accepted for two orders with
+        close amounts. A hash already recorded on another order is refused with
+        TxAlreadyUsed; callers leave the order awaiting (and the watcher's loose
+        scan flags a near miss for a human).
+        """
+        other = self.tx_hash_used_elsewhere(tx_hash, order_id)
+        if other:
+            print(f"[Airtable] REFUSED: tx {tx_hash[:20]}… already settles {other}")
+            raise TxAlreadyUsed(f"tx already settles {other}")
         return self.orders.update(order_id, {
             "payment_status": "paid", "tx_hash": tx_hash, "paid_at": paid_at_iso,
         })
@@ -518,6 +584,11 @@ class AirtableClient:
         boxes once, in Jason's favour; the alternative is dropping real orders.
         """
         clauses = ["{payment_status}='paid'", "NOT({warehouse_fee_paid})", self._NOT_LEGACY]
+        # PAYOUT_TRIGGER=shipped (HANDOFF §39): only once the customer has been
+        # sent tracking. Default "paid" keeps §32's behaviour exactly.
+        from config import settings as _s
+        if getattr(_s, "payout_trigger", "paid") == "shipped":
+            clauses.append("{tracking_sent}")
         rows = self.orders.all(formula=f"AND({','.join(clauses)})")
         if not since_iso:
             return rows

@@ -18,6 +18,8 @@ Alerts go to REPORT_EMAIL via the existing Gmail SMTP path.
 import os
 import time
 
+import json
+
 from config import settings
 
 _REALERT_SECS = 6 * 3600
@@ -103,6 +105,38 @@ def check_airtable() -> bool:
     except Exception as e:
         print(f"[Health] Airtable probe failed: {e!r}")
         return False
+
+
+def check_stock() -> dict:
+    """Daily: can the lot gate (core.stock, HANDOFF §39) read the Lots table?
+
+    With the gate on and no good read, NOTHING is sellable — Lily tells every
+    buyer we are restocking. That is the safe failure, but it must not be a
+    silent one, so ops are emailed. Released rows that were ignored (no
+    report, unknown warehouse, …) are listed in the same email, since a lot
+    someone meant to release is not on sale."""
+    from core import stock
+    stock.refresh(force=True)
+    st = stock.status()
+    print(f"[Health] Lot gate: {st}")
+    if not st["gate"]:
+        return st
+    problems = []
+    if not st["loaded"] or st["error"]:
+        problems.append(f"The Airtable 'Lots' table could not be read: {st['error'] or 'never loaded'}. "
+                        f"Until it can, Lily treats EVERY product as out of stock.")
+    if st["rejected"]:
+        problems.append("These lots are marked released but are NOT on sale:\n" + "\n".join(
+            f"  - lot {r['lot'] or '?'} / {r['sku'] or '?'}: {r['reason']}" for r in st["rejected"]))
+    unknown = stock.unknown_skus()
+    if unknown:
+        problems.append("Released lots for SKUs that warehouse's price sheet does not have "
+                        "(typo, or a China-only SKU under US) — NOT on sale:\n" + "\n".join(
+                            f"  - {sku} at {wh.upper()}" for wh, sku in unknown))
+    if problems:
+        _email("ALERT: lot gate — stock is not what you think", "\n\n".join(problems)
+               + "\n\nReleased SKUs on sale now: " + json.dumps(st["released"]))
+    return st
 
 
 def check_twilio_balance() -> float | None:

@@ -244,6 +244,56 @@ def verify_usdt_eth(address: str, expected_usdt: float, since_unix: float,
     return None
 
 
+def scan_covers(coin: str, address: str, since_unix: float) -> bool:
+    """True only if one page of this address's history provably reaches back to
+    `since_unix` — the fetch worked AND either the page holds the whole history or
+    its oldest entry is at/before since_unix (less the usual hour of grace).
+
+    The verifiers above return None both for "no matching transfer" and for "the
+    fetch failed / was rate-limited", and they only ever see the latest ~25
+    transfers. That is fine for "not paid yet, look again later", but NOT for a
+    final decision. Expiring an old quote (HANDOFF §39) is final, so it asks this
+    first: a payment that has scrolled off the page, or an outage, must never be
+    read as "they never paid"."""
+    coin = (coin or "").upper()
+    floor = since_unix - 3600
+    if coin == "USDT":
+        from config import settings
+        key = settings.etherscan_api_key
+        if not (address and key):
+            return False
+        page = 25
+        d = _get(f"https://api.etherscan.io/v2/api?chainid=1&module=account&action=tokentx"
+                 f"&contractaddress={USDT_ERC20}&address={address}&page=1&offset={page}"
+                 f"&sort=desc&apikey={key}")
+        if not isinstance(d, dict) or str(d.get("status")) not in ("1", "0"):
+            return False
+        rows = d.get("result")
+        if not isinstance(rows, list):
+            return False
+        if str(d.get("status")) == "0" and rows:      # "0" + rows = an error payload
+            return False
+        if len(rows) < page:
+            return True
+        try:
+            oldest = min(int(t.get("timeStamp", 0)) for t in rows)
+        except (TypeError, ValueError):
+            return False
+        return 0 < oldest <= floor
+    if coin == "BTC":
+        if not address:
+            return False
+        txs = _get(f"https://mempool.space/api/address/{address}/txs")
+        if not isinstance(txs, list):
+            return False
+        confirmed = [t for t in txs if t.get("status", {}).get("confirmed")]
+        if len(confirmed) < 25:
+            return True
+        times = [t["status"].get("block_time", 0) for t in confirmed]
+        return bool(times) and 0 < min(times) <= floor
+    return False
+
+
 def verify_payment(coin: str, address: str, expected_amount: float, since_unix: float,
                    other_amounts: list[float] | None = None, loose: bool = False) -> dict | None:
     """Dispatch to the right chain. expected_amount is USDT units for USDT, BTC for BTC.

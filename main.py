@@ -122,8 +122,12 @@ def run_report_scheduler():
                     print(f"[Main/QA] notifier FAILED: {e!r}")
             if last_balance_day != day:
                 check_twilio_balance()
-                from agents.health_monitor import check_airtable
+                from agents.health_monitor import check_airtable, check_stock
                 check_airtable()
+                try:
+                    check_stock()
+                except Exception as e:
+                    print(f"[Main/Health] lot gate check FAILED: {e!r}")
                 last_balance_day = day
             # Payments: proactive on-chain check of awaiting orders. Every OTHER
             # tick (~10 min) — each cycle costs Airtable API calls, which are a
@@ -152,14 +156,20 @@ def start_webhook_server(port: int = 5000):
 
         app = Flask(__name__)
 
+        from core import twilio_signature
+
         @app.route("/sms", methods=["POST"])
         def sms_reply():
+            if not twilio_signature.allow(request):
+                return "forbidden", 403
             twiml = twilio_webhook_handler(request.form.to_dict())
             return twiml, 200, {"Content-Type": "text/xml"}
 
         @app.route("/voice", methods=["POST"])
         def voice_answer():
             """Answer incoming call and record it — used to capture WhatsApp verification codes."""
+            if not twilio_signature.allow(request):
+                return "forbidden", 403
             twiml = """<?xml version="1.0" encoding="UTF-8"?>
 <Response>
     <Pause length="2"/>
