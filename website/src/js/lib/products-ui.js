@@ -13,7 +13,7 @@ const catName = (id) => categories().find((c) => c.id === id)?.name || '';
 export function productCard(p, { tag } = {}) {
   const sizes = p.variants.map((v) => v.strength).join(' · ');
   const first = p.variants[0];
-  const cached = cachedSnapshot(first.sku);
+  const cached = cachedSnapshot(first.sku, 'dark');
   const media = cached
     ? `<img src="${cached}" alt="" loading="lazy">`
     : `<span class="ph"></span><img data-snap="${first.sku}" alt="" hidden>`;
@@ -60,7 +60,7 @@ export function hydrateSnapshots(root = document) {
       const img = e.target.querySelector('img[data-snap]');
       if (!img) return;
       const sku = img.dataset.snap;
-      snapshot(sku).then((url) => {
+      snapshot(sku, 'dark').then((url) => {
         const ph = img.parentElement?.querySelector('.ph');
         if (url) { img.src = url; }
         else { img.src = variant(sku).label; img.classList.add('is-label'); }
@@ -72,6 +72,25 @@ export function hydrateSnapshots(root = document) {
     });
   }, { rootMargin: '300px 0px' });
   imgs.forEach((i) => io.observe(i.parentElement));
+}
+
+/** The "we label your vials" strips: three sample brands' labels, fanned out. Drawn
+ *  with the studio's own label renderer, only once the strip is near the viewport. */
+export function drawLabelFans(root = document) {
+  const fans = [...root.querySelectorAll('[data-label-fan]')];
+  if (!fans.length) return;
+  const io = new IntersectionObserver(async (entries) => {
+    const near = entries.filter((e) => e.isIntersecting).map((e) => e.target);
+    if (!near.length) return;
+    near.forEach((el) => io.unobserve(el));
+    const { drawLabel, sampleDesigns, fontsReady } = await import('../vial/label.js');
+    await fontsReady();
+    const designs = sampleDesigns();
+    near.forEach((el) => el.querySelectorAll('canvas').forEach((c, i) => {
+      drawLabel(c.getContext('2d'), designs[i % designs.length]);
+    }));
+  }, { rootMargin: '400px 0px' });
+  fans.forEach((el) => io.observe(el));
 }
 
 // ── product sheet ────────────────────────────────────────────────────────────

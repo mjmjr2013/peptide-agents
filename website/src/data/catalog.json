@@ -23,6 +23,7 @@
   "labelRates": {
     "basis": "order",
     "labelsPerKit": 10,
+    "labelsOnlyMultiplier": 2,
     "tiers": [
       {
         "min": 1,

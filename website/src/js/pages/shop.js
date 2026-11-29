@@ -2,7 +2,7 @@ import { boot } from '../lib/boot.js';
 import '../../styles/product.css';
 import '../../styles/shop.css';
 import { products, categories, searchText } from '../lib/catalog.js';
-import { productCard, hydrateSnapshots, bindProductClicks, openFromHash, markStock } from '../lib/products-ui.js';
+import { productCard, hydrateSnapshots, bindProductClicks, openFromHash, markStock, drawLabelFans } from '../lib/products-ui.js';
 import { stockState, anyInStock, onStock } from '../lib/stock.js';
 import { esc } from '../lib/ui.js';
 
@@ -64,5 +64,6 @@ onStock((st) => {
     : "<strong>We're restocking.</strong> Products go back on sale here as new stock is released. Prices below are what you'll pay.";
 });
 bindProductClicks(grid);
+drawLabelFans();
 openFromHash();
 window.addEventListener('hashchange', openFromHash);

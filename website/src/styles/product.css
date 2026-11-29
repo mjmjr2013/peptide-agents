@@ -1,4 +1,7 @@
-/* Product cards (home teaser + shop grid) and the product sheet's contents. */
+/* Product cards (home teaser + shop grid) and the product sheet's contents.
+   The grids sit on navy like the label studio and the label pricing section
+   (Jordan, 2026-11-29: the all-white shop looked bland next to them), so the
+   cards are dark glass and the vials are rendered in the studio's dark tone. */
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
 .teaser-grid { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 1100px) { .teaser-grid { grid-template-columns: repeat(2, 1fr); } }
@@ -10,30 +13,63 @@
 
 .pcard {
   position: relative; display: flex; flex-direction: column; text-align: left; width: 100%;
-  border-radius: var(--r-lg); background: #fff; border: 1px solid var(--hair); overflow: hidden;
+  border-radius: var(--r-lg); overflow: hidden; color: var(--on-dark);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border: 1px solid var(--hair-dark);
   transition: transform .7s var(--ease), box-shadow .7s var(--ease), border-color .4s;
 }
-.pcard:hover { transform: translateY(-6px); box-shadow: var(--shadow-2); border-color: transparent; }
+.pcard:hover { transform: translateY(-6px); border-color: rgba(185,213,240,.34); box-shadow: 0 34px 60px -32px rgba(0,0,0,.85), 0 0 40px -12px rgba(89,128,166,.35); }
+.pcard:focus-visible { outline: none; border-color: var(--ice-300); box-shadow: 0 0 0 4px rgba(128,164,200,.25); }
 .pcard-media {
   position: relative; aspect-ratio: 4 / 4.6; overflow: hidden;
-  background: radial-gradient(85% 70% at 50% 38%, #ffffff 0%, #f0f3f7 60%, #e6ebf1 100%);
+  background: radial-gradient(62% 50% at 50% 46%, rgba(89,128,166,.34), rgba(21,48,92,.14) 58%, transparent 82%), linear-gradient(180deg, rgba(11,34,72,.85), rgba(2,10,25,.4));
 }
 .pcard-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 4% 8% 0; transition: transform 1.1s var(--ease), opacity .6s; }
 .pcard:hover .pcard-media img { transform: scale(1.045) translateY(-1.5%); }
-.pcard-media .ph { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: .42; transform: translate(-50%, -46%); border-radius: 16% / 7%; background: linear-gradient(90deg, #e2e7ee, #f4f6f9 40%, #dfe5ec); animation: shimmer 1.6s ease-in-out infinite; }
+.pcard-media .ph { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: .42; transform: translate(-50%, -46%); border-radius: 16% / 7%; background: linear-gradient(90deg, rgba(185,213,240,.07), rgba(185,213,240,.17) 40%, rgba(185,213,240,.06)); animation: shimmer 1.6s ease-in-out infinite; }
 @keyframes shimmer { 50% { opacity: .55; } }
 .pcard-media img.is-label { object-fit: contain; padding: 30% 12%; }
 .pcard-tag { position: absolute; top: 14px; left: 14px; z-index: 2; }
 .pcard-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .pcard-name { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-.pcard-desc { font-size: 13.5px; color: var(--ink-3); line-height: 1.4; }
+.pcard-desc { font-size: 13.5px; color: var(--on-dark-3); line-height: 1.4; }
 .pcard-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
-.pcard-price { font-size: 14px; color: var(--ink-3); }
-.pcard-price b { font-size: 17px; color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
-.pcard-sizes { font-size: 12.5px; color: var(--ink-4); }
-.pcard-go { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--paper); transition: background-color .3s, color .3s, transform .6s var(--ease); }
+.pcard-price { font-size: 14px; color: var(--on-dark-3); }
+.pcard-price b { font-size: 17px; color: #fff; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pcard-sizes { font-size: 12.5px; color: var(--on-dark-3); }
+.pcard-go { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--on-dark); background: rgba(255,255,255,.08); transition: background-color .3s, color .3s, transform .6s var(--ease); }
 .pcard-go svg { width: 16px; height: 16px; }
-.pcard:hover .pcard-go { background: var(--navy-900); color: #fff; transform: rotate(-45deg); }
+.pcard:hover .pcard-go { background: #fff; color: var(--navy-900); transform: rotate(-45deg); }
+
+/* "We label your vials" strip — home teaser and shop */
+.label-strip {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(20px, 3vw, 44px);
+  padding: clamp(22px, 3vw, 34px) clamp(22px, 3.4vw, 40px); border-radius: var(--r-xl); color: var(--on-dark); overflow: hidden;
+  background: radial-gradient(55% 150% at 0% 50%, rgba(89,128,166,.4), transparent 70%), linear-gradient(120deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+  border: 1px solid rgba(185,213,240,.2); transition: transform .7s var(--ease), border-color .4s;
+}
+.label-strip:hover { transform: translateY(-4px); border-color: rgba(185,213,240,.4); }
+.label-fan { position: relative; width: clamp(160px, 16vw, 220px); aspect-ratio: 1.45; }
+.label-fan canvas {
+  position: absolute; left: 50%; top: 50%; width: 82%; height: auto; aspect-ratio: 1.76; border-radius: 6px; background: #fff;
+  box-shadow: 0 18px 30px -14px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.06); transition: transform .8s var(--ease);
+}
+.label-fan canvas:nth-child(1) { transform: translate(-64%, -46%) rotate(-12deg); }
+.label-fan canvas:nth-child(2) { transform: translate(-36%, -50%) rotate(8deg); }
+.label-fan canvas:nth-child(3) { transform: translate(-50%, -56%) rotate(-2deg); z-index: 2; }
+.label-strip:hover .label-fan canvas:nth-child(1) { transform: translate(-70%, -44%) rotate(-16deg); }
+.label-strip:hover .label-fan canvas:nth-child(2) { transform: translate(-30%, -48%) rotate(12deg); }
+.label-strip-copy { display: grid; gap: 8px; }
+.label-strip-copy .eyebrow { color: var(--ice-300); }
+.label-strip-title { font-family: var(--font-display); font-size: clamp(22px, 2.3vw, 30px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; }
+.label-strip-text { color: var(--on-dark-2); font-size: 15px; line-height: 1.5; max-width: 54ch; }
+.teaser .label-strip { margin-top: clamp(36px, 5vw, 60px); }
+.label-strip--hero { margin-top: clamp(28px, 4vw, 44px); }
+@media (max-width: 860px) {
+  .label-strip { grid-template-columns: 1fr; }
+  .label-fan { width: 200px; margin: 4px auto 0; }
+  .label-strip-cta { justify-self: start; }
+}
 
 /* product sheet */
 .sheet-media { position: relative; min-height: 560px; background: radial-gradient(85% 70% at 50% 40%, #ffffff 0%, #eef1f6 60%, #e2e8ef 100%); }

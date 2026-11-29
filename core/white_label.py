@@ -6,12 +6,18 @@ THE RATE CARD (Jordan, 2026-11-29). One card for WhatsApp (Lily) and the website
 It replaces Daniel's 2026-08-17 card, which is kept below as CARD_2026_08_17 so the
 move is on the record (tests/test_white_label.py pins both).
 
-  * Labels are only sold WITH the peptides they go on: one label per vial bought, ten
-    per kit. There are no label-only orders. Applying them is free.
+  * Labels WITH the peptides they go on: one label per vial bought, ten per kit, and
+    applying them is free. This is the deal we push.
+  * Labels ON THEIR OWN (Jordan, later the same day — he reversed "no label-only
+    orders"): printed and shipped to the customer unapplied, for their own vials, at
+    LABELS_ONLY_MULTIPLIER (2x) the card rate on the same tiers — $1.00 / $0.80 / $0.60 /
+    $0.40 / $0.20 — with no minimum either. Shipping is the normal US flat rate
+    (core/shipping.py: $15 standard / $30 overnight); they ship once printed.
   * No minimum, and no per-design pricing: product, strength, wording and QR code make
     no difference to the price.
-  * ONE rate covers every label on the order, chosen by the order's TOTAL label count,
-    and that rate applies to all of them (volume pricing, as the old card did):
+  * ONE rate covers every label on the order, chosen by the order's TOTAL label count
+    (applied and labels-only together), and that rate applies to all of them; labels
+    bought on their own pay double it (volume pricing, as the old card did):
         1 - 500 labels      $0.50 each
         501 - 1,000         $0.40
         1,001 - 2,000       $0.30
@@ -34,6 +40,11 @@ TIERS: list[tuple[int, int | None, float]] = [
     (2001, 5000, 0.20),
     (5001, None, 0.10),
 ]
+
+# Labels bought WITHOUT the peptides they go on cost this many times the card rate
+# (Jordan, 2026-11-29: "Double" — $1.00 down to $0.20 on the same tiers). The tier is
+# still set by every label on the order.
+LABELS_ONLY_MULTIPLIER = 2
 
 # How many stickers of each design the factory is asked to print, at least — its print
 # run. Since 2026-11-29 customers are NOT charged for it (there is no customer minimum);
@@ -82,6 +93,23 @@ def quote(total_labels: int) -> dict:
     return {"labels": n, "rate": rate, "total": round(n * rate, 2)}
 
 
+def labels_only_rate(total_labels: int) -> float:
+    """Per-label rate for labels bought WITHOUT the peptides they go on, on an order
+    carrying `total_labels` labels in all (applied and labels-only together)."""
+    return round(rate_for(total_labels) * LABELS_ONLY_MULTIPLIER, 2)
+
+
+def quote_order(applied_labels: int, labels_only: int = 0) -> dict:
+    """Both kinds of label on one order: `applied_labels` go on vials bought from us
+    (card rate, applied free), `labels_only` are printed and shipped on their own
+    (double). ONE tier for the whole order, from every label on it."""
+    a, b = int(applied_labels), int(labels_only)
+    rate = rate_for(a + b)
+    only = round(rate * LABELS_ONLY_MULTIPLIER, 2)
+    return {"labels": a + b, "applied": a, "labels_only": b, "rate": rate,
+            "labels_only_rate": only, "total": round(a * rate + b * only, 2)}
+
+
 def table_text() -> str:
     """The rate card, for injecting into Lily's prompt so she can explain it verbatim.
     She must NEVER discount these numbers."""
@@ -91,13 +119,17 @@ def table_text() -> str:
         rows.append(f"    {band} labels on the order: ${rate:.2f} per label")
     return (
         "WHITE LABEL (the customer's own label on the vials) — quote EXACTLY these rates, never discount:\n"
-        f"  Labels only come with peptides the customer orders from us: one label per vial, "
-        f"{LABELS_PER_KIT} per kit. We apply them for free. There is NO minimum.\n"
+        f"  ON VIALS THEY BUY FROM US — the best deal: one label per vial, {LABELS_PER_KIT} per kit, "
+        f"and we apply them for free. There is NO minimum.\n"
         "  Every product, strength and design costs the same: ONE price per label for the whole\n"
         "  order, set by how many labels are on it, and that price applies to every label:\n"
         + "\n".join(rows) + "\n"
         "  For example, 510 labels on an order are $0.40 each. There is no reprint discount.\n"
         "  Products ship with the customer's branding already applied to the vials.\n"
+        "  LABELS ON THEIR OWN (for the customer's own vials): we print them and ship them\n"
+        "  unapplied, at DOUBLE the rate on the same tiers — "
+        + " / ".join(f"${r * LABELS_ONLY_MULTIPLIER:.2f}" for _lo, _hi, r in TIERS)
+        + " per label — also with NO minimum. Every label on the order counts toward the tier.\n"
         "  You do NOT state a total yourself — the system calculates and sends it."
     )
 

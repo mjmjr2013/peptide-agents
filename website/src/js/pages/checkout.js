@@ -116,7 +116,7 @@ function restoreForm() {
 // ── summary ──────────────────────────────────────────────────────────────────
 function lineThumb(l) {
   const qty = l.type === 'product' && l.qty > 1 ? `<span class="qty-badge">${l.qty}</span>` : '';
-  if (l.type === 'label-run') return `<div class="line-thumb is-label">${l.preview ? `<img src="${l.preview}" alt="">` : ''}</div>`;
+  if (l.type !== 'product') return `<div class="line-thumb is-label">${l.preview ? `<img src="${l.preview}" alt="">` : ''}</div>`;
   const snap = cachedSnapshot(l.sku);
   const v = variant(l.sku);
   return `<div class="line-thumb ${snap ? '' : 'is-label'}"><img src="${snap || v.label}" alt="" data-sku="${l.sku}">${qty}</div>`;
@@ -130,7 +130,7 @@ function summaryHTML(snap) {
         <div class="line-title">${esc(l.info.title)}</div>
         <div class="line-meta">${l.type === 'product'
           ? `${esc(l.info.meta)}${l.qty > 1 ? ` · ${money(l.price.each)} each` : ''}`
-          : `${l.info.items.map(esc).join('<br>')}<br>Labels ${money(l.price.labelFee)} · ${l.price.labels.toLocaleString()} × ${cents(snap.labelRate)}, applied free`}</div>
+          : `${l.info.items.map(esc).join('<br>')}<br>Labels ${money(l.price.labelFee)} · ${l.price.labels.toLocaleString()} × ${cents(l.price.rate)}, ${l.type === 'label-pack' ? 'shipped to you' : 'applied free'}`}</div>
       </div>
       <div class="line-price">${money(l.price.total)}</div>
     </div>`).join('');
@@ -142,7 +142,16 @@ function summaryHTML(snap) {
       <div class="row muted"><span>${esc(shippingLabel(snap.ship))}</span><span>${money(snap.shipping)}</span></div>
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
-    ${snap.hasLabelRun ? '<p class="co-note">We email you a print proof of every custom label. Nothing is printed until you approve it, and the labelled vials ship once they are applied.</p>' : ''}`;
+    ${labelNote(snap)}`;
+}
+
+function labelNote(snap) {
+  if (!snap.hasLabelRun && !snap.hasLabelPack) return '';
+  const then = [
+    snap.hasLabelRun && 'labelled vials ship once the labels are applied',
+    snap.hasLabelPack && 'labels ordered on their own ship once they are printed',
+  ].filter(Boolean).join('; ');
+  return `<p class="co-note">We email you a print proof of every custom label. Nothing is printed until you approve it — then ${then}.</p>`;
 }
 
 function upgradeThumbs(root) {
@@ -262,9 +271,8 @@ function validateAll() {
   return first;
 }
 
-async function labelArtwork(line) {
-  // print-ready files for the factory: the brand's logo + one finished label per product
-  const rec = await idbGet(`nl.design.${line.designId}`);
+async function savedDesign(designId) {
+  const rec = await idbGet(`nl.design.${designId}`);
   if (!rec) return null;
   const { renderLabel } = await import('../vial/label.js');
   let logo = null;
@@ -274,12 +282,27 @@ async function labelArtwork(line) {
     await img.decode();
     logo = img;
   }
+  const render = (product, strength) => renderLabel({ ...rec.design, logo, product, strength }, { width: 2112 });
+  return { rec, render };
+}
+
+async function labelArtwork(line) {
+  // print-ready files for the factory: the brand's logo + one finished label per product
+  const saved = await savedDesign(line.designId);
+  if (!saved) return null;
   const labels = {};
   for (const d of line.designs) {
     const v = variant(d.sku);
-    labels[d.sku] = renderLabel({ ...rec.design, logo, product: v.product.name, strength: v.strength }, { width: 2112 });
+    labels[d.sku] = saved.render(v.product.name, v.strength);
   }
-  return { design: rec.design, logo: rec.logo, labels };
+  return { design: saved.rec.design, logo: saved.rec.logo, labels };
+}
+
+async function packArtwork(line) {
+  // labels on their own: one finished label per line, with the customer's own product text
+  const saved = await savedDesign(line.designId);
+  if (!saved) return null;
+  return { design: saved.rec.design, logo: saved.rec.logo, labels: line.labels.map((d) => saved.render(d.name, d.strength)) };
 }
 
 async function buildPayload(token, info) {
@@ -293,9 +316,19 @@ async function buildPayload(token, info) {
       artwork: mode === 'live' ? await labelArtwork(l) : null,
     });
   }
+  const packs = [];
+  for (const l of snap.lines.filter((x) => x.type === 'label-pack')) {
+    packs.push({
+      designId: l.designId,
+      brand: l.brand,
+      labels: l.labels,
+      artwork: mode === 'live' ? await packArtwork(l) : null,
+    });
+  }
   return {
     items: snap.lines.filter((l) => l.type === 'product').map((l) => ({ sku: l.sku, unit: l.unit, qty: l.qty })),
     labelRuns: runs,
+    labelPacks: packs,
     shippingSpeed: snap.ship.id,
     ...info,
     payment: { method: 'card', token: token.token, card: { type: token.card?.type, last4: (token.card?.number || '').slice(-4) } },
@@ -312,11 +345,13 @@ function rememberOrder(extra) {
     subtotal: snap.subtotal, shipping: snap.shipping, total: snap.total,
     shipSpeed: snap.ship.id, shipName: snap.ship.name, shipDetail: snap.ship.detail,
     hasLabelRun: snap.hasLabelRun,
+    hasLabelPack: snap.hasLabelPack,
+    hasProducts: snap.hasProducts || snap.hasLabelRun,
     lines: snap.lines.map((l) => ({
       title: l.info.title,
       meta: l.type === 'product' ? l.info.meta : l.info.items.join(' · '),
       total: l.price.total,
-      image: l.type === 'label-run' ? l.preview : (cachedSnapshot(l.sku) || variant(l.sku).label),
+      image: l.type === 'product' ? (cachedSnapshot(l.sku) || variant(l.sku).label) : l.preview,
       qty: l.type === 'product' ? l.qty : 1,
     })),
   };

@@ -31,11 +31,16 @@ function steps(o) {
   if (o.method === 'crypto') s.push(['Send the message', 'WhatsApp opened with your order written out. If it didn\'t, use the button above.']);
   if (o.method === 'crypto') s.push(['Pay in the chat', 'Our rep replies with payment details. Your order is confirmed once payment arrives.']);
   if (o.method === 'card') s.push(['Confirmation email', `A receipt is on its way to ${esc(o.email || 'your inbox')}.`]);
-  if (o.hasLabelRun) s.push(['Approve your proof', 'We email a print proof of every label. Nothing is printed until you approve it.']);
+  if (o.hasLabelRun || o.hasLabelPack) s.push(['Approve your proof', 'We email a print proof of every label. Nothing is printed until you approve it.']);
   const how = o.shipSpeed === 'overnight' ? 'overnight' : `by standard shipping (${o.shipDetail || '2–5 business days'})`;
-  s.push(['Tracking', o.hasLabelRun
-    ? `US-stock items ship ${how}, with tracking within 1–3 days. Labelled vials ship once they're applied.`
-    : `Your order ships from our US warehouse ${how}. Tracking follows within 1–3 days of payment.`]);
+  let track;
+  if (o.hasProducts === false) track = `Your labels ship ${how} once they're printed, with tracking as soon as they're on their way.`;
+  else if (o.hasLabelRun || o.hasLabelPack) {
+    const tail = [o.hasLabelRun && 'labelled vials ship once the labels are applied', o.hasLabelPack && 'labels ordered on their own ship once they\'re printed']
+      .filter(Boolean).join(', and ');
+    track = `US-stock items ship ${how}, with tracking within 1–3 days. ${tail[0].toUpperCase()}${tail.slice(1)}.`;
+  } else track = `Your order ships from our US warehouse ${how}. Tracking follows within 1–3 days of payment.`;
+  s.push(['Tracking', track]);
   return `<ol class="ord-steps">${s.map(([t, d], i) => `<li><span class="n">${i + 1}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ol>`;
 }
 

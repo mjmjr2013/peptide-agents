@@ -141,18 +141,27 @@ def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = Fals
     # total herself: the system calculates and sends the figure (same rule as payment
     # instructions). Below-table deals reach her as a pre-approved promo code instead.
     # Rate card: core/white_label.py (Jordan, 2026-11-29 — per label by the order's total,
-    # no minimum, applied free, only on vials they buy from us).
+    # no minimum, applied free on vials they buy from us; labels on their own, shipped
+    # unapplied, at double the rate — the peptides-and-labels deal is the one to push).
     white_label_section = (
         _white_label_table() + "\n"
         "- Mention white labelling when it genuinely fits — a clinic, a reseller, someone\n"
         "  ordering several kits, or anyone asking about branding, their own label, or private\n"
         "  label. Do NOT raise it in your greeting and do NOT push it on small personal orders.\n"
-        "- Labels are only for peptides they order from us — we do not sell labels on their own.\n"
-        "- If they want it, find out which products and strengths they want branded and how\n"
-        "  many kits of each (one label per vial, ten per kit), then say you will get their exact\n"
-        "  quote — do NOT invent a total, and NEVER offer a discount on these rates.\n"
-        "- Their products ship with their branding already applied to the vials, at no extra\n"
-        "  charge for applying them.\n"
+        "- Labels on vials they buy from us are the BEST deal: half the labels-only price, and we\n"
+        "  apply them for free. Whenever labels come up, make that clear.\n"
+        "- Labels can ALSO be bought on their own, for their own vials: we print them and ship\n"
+        "  them to the customer to apply themselves, at the labels-only rates above. Never refuse\n"
+        "  that — but say warmly that if they buy the peptides from us too, the labels are half\n"
+        "  price and we apply them for free.\n"
+        "- Labels WITH peptides: find out which products and strengths they want branded and how\n"
+        "  many kits of each (one label per vial, ten per kit). Labels ON THEIR OWN: find out what\n"
+        "  each label should say (product name and strength), the vial size (3 mL or 10 mL) and how\n"
+        "  many labels of each. Then say you will get their exact quote — do NOT invent a total,\n"
+        "  and NEVER offer a discount on these rates.\n"
+        "- Products from us ship with their branding already applied to the vials, at no extra\n"
+        "  charge for applying them. Labels bought on their own ship once they are printed, at the\n"
+        f"  normal US shipping (${US_STANDARD_USD} standard or ${US_OVERNIGHT_USD} overnight).\n"
         "- If a customer gives you a discount code, just acknowledge it warmly — the system\n"
         "  recognises the code and takes over the order itself.\n\n"
     )

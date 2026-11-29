@@ -72,7 +72,38 @@ def test_lilys_order_prompt_carries_the_card():
     prompt = ma._build_order_prompt()
     assert wl.table_text() in prompt
     assert "stickers per design" not in prompt
-    assert "do not sell labels on their own" in prompt
+    # Labels on their own are sold since 2026-11-29 — and the peptides deal is pushed.
+    assert "do not sell labels on their own" not in prompt
+    assert "Labels can ALSO be bought on their own" in prompt
+    assert "half\n  price and we apply them for free" in prompt
+    assert "the vial size (3 mL or 10 mL)" in prompt
+
+
+# ── labels on their own (Jordan, 2026-11-29: "Double", no minimum) ───────────
+def test_labels_on_their_own_cost_double_on_the_same_tiers():
+    assert wl.LABELS_ONLY_MULTIPLIER == 2
+    assert [wl.labels_only_rate(n) for n in (1, 500, 501, 1000, 1001, 2000, 2001, 5000, 5001, 90000)] == [
+        1.00, 1.00, 0.80, 0.80, 0.60, 0.60, 0.40, 0.40, 0.20, 0.20]
+    assert wl.labels_only_rate(1) == 1.00              # no minimum
+    with pytest.raises(wl.WhiteLabelError):
+        wl.labels_only_rate(0)
+
+
+def test_every_label_on_the_order_sets_one_tier_for_both_kinds():
+    # 300 applied + 300 on their own = 600 labels -> the 501-1,000 tier for both
+    q = wl.quote_order(300, 300)
+    assert (q["labels"], q["rate"], q["labels_only_rate"]) == (600, 0.40, 0.80)
+    assert q["total"] == 300 * 0.40 + 300 * 0.80 == 360.00
+    assert wl.quote_order(30) == {"labels": 30, "applied": 30, "labels_only": 0, "rate": 0.50,
+                                  "labels_only_rate": 1.00, "total": 15.00}
+    assert wl.quote_order(0, 250)["total"] == 250.00
+
+
+def test_lily_is_given_the_labels_only_card():
+    text = wl.table_text()
+    assert "LABELS ON THEIR OWN" in text and "DOUBLE" in text
+    assert "$1.00 / $0.80 / $0.60 / $0.40 / $0.20" in text
+    assert "the best deal" in text
 
 
 def test_factory_job_still_asks_for_its_print_run():

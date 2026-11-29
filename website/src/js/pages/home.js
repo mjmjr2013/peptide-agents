@@ -3,8 +3,8 @@ import '../../styles/controls.css';
 import '../../styles/home.css';
 import '../../styles/product.css';
 import { gsap, ScrollTrigger, reduceMotion } from '../lib/motion.js';
-import { products, LABEL_RATES, labelRate, labelTierIndex, money, cents } from '../lib/catalog.js';
-import { productCard, hydrateSnapshots, bindProductClicks, markStock } from '../lib/products-ui.js';
+import { products, LABEL_RATES, labelRate, labelsOnlyRate, labelTierIndex, money, cents } from '../lib/catalog.js';
+import { productCard, hydrateSnapshots, bindProductClicks, markStock, drawLabelFans } from '../lib/products-ui.js';
 import { idbSet } from '../lib/idb.js';
 import { esc } from '../lib/ui.js';
 import {
@@ -234,12 +234,14 @@ function initCalc() {
     </div>`).join('');
   const qtyEl = $('[data-calc-qty]');
   const sumEl = $('[data-calc-sum]');
+  const looseEl = $('[data-calc-loose]');
   const tierEls = [...tiersEl.children];
   const update = () => {
     const n = Number(range.value);
     const rate = labelRate(n);
     qtyEl.textContent = n.toLocaleString();
     sumEl.textContent = `${n.toLocaleString()} labels × ${cents(rate)} = ${money(n * rate)}`;
+    if (looseEl) looseEl.textContent = `Labels on their own: ${cents(labelsOnlyRate(n))} each, shipped to you.`;
     const idx = labelTierIndex(n);
     tierEls.forEach((el, i) => el.classList.toggle('is-active', i === idx));
     range.style.setProperty('--fill', `${((n - range.min) / (range.max - range.min)) * 100}%`);
@@ -358,6 +360,7 @@ function initTeaser() {
   [...grid.children].forEach((c) => c.classList.add('reveal'));
   hydrateSnapshots(grid);
   markStock(grid);
+  drawLabelFans();
   bindProductClicks(grid);
 }
 

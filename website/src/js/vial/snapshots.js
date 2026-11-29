@@ -1,10 +1,14 @@
 // Product "photography": each shop card's vial is rendered once in WebGL with the
 // product's real Northline label, then kept as an image (memory + sessionStorage)
 // so the grid scrolls as plain <img>s and the cart can reuse the same pictures.
+// Two looks: 'light' (contact shadow — the cart, checkout and order pages) and
+// 'dark' (dark-tone glass on a cool glow — the shop and home grids, which sit on
+// navy like the label studio).
 import { variant } from '../lib/catalog.js';
 
 const VERSION = 'v3';
-const KEY = (sku) => `nl.snap.${VERSION}.${sku}`;
+const KEY = (sku, tone) => `nl.snap.${VERSION}.${tone === 'dark' ? 'dark.' : ''}${sku}`;
+const memKey = (sku, tone) => `${tone}:${sku}`;
 const mem = new Map();
 let engine = null;
 let chain = Promise.resolve();
@@ -23,11 +27,12 @@ function releaseSoon() {
   }, 4000);
 }
 
-export function cachedSnapshot(sku) {
-  if (mem.has(sku)) return mem.get(sku);
+export function cachedSnapshot(sku, tone = 'light') {
+  const k = memKey(sku, tone);
+  if (mem.has(k)) return mem.get(k);
   try {
-    const s = sessionStorage.getItem(KEY(sku));
-    if (s) { mem.set(sku, s); return s; }
+    const s = sessionStorage.getItem(KEY(sku, tone));
+    if (s) { mem.set(k, s); return s; }
   } catch { /* storage blocked */ }
   return null;
 }
@@ -55,8 +60,8 @@ function webglAvailable() {
 }
 
 /** Resolve to an image URL for the SKU's vial (rendered once, then cached). */
-export function snapshot(sku) {
-  const hit = cachedSnapshot(sku);
+export function snapshot(sku, tone = 'light') {
+  const hit = cachedSnapshot(sku, tone);
   if (hit) return Promise.resolve(hit);
   const v = variant(sku);
   if (!v) return Promise.resolve(null);
@@ -64,11 +69,14 @@ export function snapshot(sku) {
   pending++;
   clearTimeout(idleTimer);
   chain = chain.then(async () => {
-    const again = cachedSnapshot(sku);
+    const again = cachedSnapshot(sku, tone);
     if (again) return again;
     const { stage, model } = await getEngine();
     const tex = await stage.loadTexture(v.label);
-    model.set({ size: v.vialMl >= 10 ? '10ml' : '3ml', contents: v.form === 'liquid' ? 'liquid' : 'powder' });
+    model.set({
+      size: v.vialMl >= 10 ? '10ml' : '3ml', contents: v.form === 'liquid' ? 'liquid' : 'powder',
+      tone, floor: tone === 'dark' ? 'glow' : 'shadow', cap: tone === 'dark' ? '#13284c' : '#1a2a4c',
+    });
     model.setLabel(tex);
     model.spin.rotation.y = -0.16;
     stage.resize();
@@ -79,8 +87,8 @@ export function snapshot(sku) {
     if (url && !url.startsWith('data:image/webp')) url = stage.canvas.toDataURL('image/png');
     tex.dispose();
     if (url) {
-      mem.set(sku, url);
-      try { sessionStorage.setItem(KEY(sku), url); } catch { /* quota — memory cache still works */ }
+      mem.set(memKey(sku, tone), url);
+      try { sessionStorage.setItem(KEY(sku, tone), url); } catch { /* quota — memory cache still works */ }
     }
     return url;
   }).catch(() => null).finally(() => { pending--; releaseSoon(); });

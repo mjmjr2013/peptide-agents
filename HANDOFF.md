@@ -4,10 +4,11 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §41 FIRST — it is the newest** (US shipping is now $15 standard
-OR $30 overnight on WhatsApp and the site, the order records the speed and the manifest shows it;
-testing copy is "rolling basis" everywhere — the §39 "every lot tested" promise is gone). **Then
-§40** (new website, label card for Lily and the site, the site follows the lot gate). **Then §39.** §39: restart safeguards after the
+**Last updated 2026-11-29. Read §42 FIRST — it is the newest** (labels can now be bought ON THEIR
+OWN at double the rate, shipped unapplied — Lily and the site; the shop is dark like the label
+pages; "we label your vials" is pushed everywhere). **Then §41** (US shipping $15 standard OR $30
+overnight, the order records the speed; testing copy is "rolling basis"). **Then §40** (new
+website, label card, the site follows the lot gate). **Then §39.** §39: restart safeguards after the
 autumn supply pause (a replacement lab's batch tested fake). **Lot release gate**: a SKU is on sale
 at a warehouse only while the Airtable `Lots` table holds a `released` lot of it there with a test
 report — everything else is out of stock to Lily (`core/stock.py`, `LOT_GATE=off` escape hatch).
@@ -3268,3 +3269,58 @@ its lot to `sold out`. `Lots.kits_received` exists but nothing counts it down �
   manifest shows it. No redeploy needed.
 - Revoke the Railway token that was pasted into chat; save a fresh one in `.env`.
 - Shipping and Refunds pages are still drafts; the Shipping page now states the two speeds.
+
+
+## 42. Labels on their own · a dark shop · "we label your vials" everywhere (2026-11-29)
+
+**Why.** Jordan, after §41: *"The shop US section where it has the peptides is all white. It's a
+little bland and not pleasing to look at. Make it match the custom label section. Also on the
+design a label section, it seems like it's forcing the client into selecting a product. There
+needs to be an option to order just the labels on their own. But throughout, we want to encourage
+people to shop with us and make it very obvious that we will label their vials if they're buying
+the actual peptides from us as well. If they're just buying the labels, we're just going to ship
+them the actual labels."* That reverses §40's "labels only with peptides". Asked and answered:
+labels on their own cost **double** ($1.00 / $0.80 / $0.60 / $0.40 / $0.20 on the same tiers),
+**no minimum**, shipping **$15 standard / $30 overnight** like peptides.
+
+**One call made without asking (flag it if wrong):** an order's tier is set by EVERY label on it —
+applied and labels-only together, as §40's "one rate for the whole order" — and the labels-only
+ones pay twice that tier's rate. 300 applied + 300 loose = 600 labels → 40¢ applied, 80¢ loose.
+
+### Labels on their own
+- `core/white_label.py`: `LABELS_ONLY_MULTIPLIER = 2`, `labels_only_rate(total)`,
+  `quote_order(applied, labels_only)`. `table_text()` (Lily's card) carries both and calls the
+  peptides deal "the best deal". `tests/test_white_label.py` pins it.
+- **Lily** may sell labels on their own; whenever labels come up she says the labels on our vials
+  are half price and applied free, but never refuses a labels-only order. For labels-only she asks
+  what each label says (product name, strength), vial size (3 or 10 mL) and how many, then says she
+  will get the exact quote — the existing rule; she still never states a label total herself.
+  They ship once printed, at the normal US rates.
+- **Studio** step 3 is now "What are we labeling?": **Peptides you buy from us** (marked Best value,
+  50¢, applied free — the default) or **Labels only** (from $1.00, shipped): rows of product name,
+  optional strength, 3 or 10 mL vial and quantity, each previewed on the 3D vial; the summary always
+  offers "Label our vials instead". `/studio/?mode=labels` opens it; `?sku=` forces our-vials mode.
+- **Cart:** new line type `label-pack` `{brand, designId, preview, labels: [{name, strength,
+  vialMl, qty}]}`. It is never "restocking" (nothing from our stock); every label counts toward
+  the tier; the WhatsApp hand-off says "printed and shipped to me — not applied"; the card payload
+  gains `labelPacks` (contract in `website/README.md`).
+- ⚠️ **Fulfillment is manual, as for label runs:** nothing automated takes a website label order
+  to the factory, and `core/factory.py`'s email has no "ship these loose, do not apply"
+  instruction. Whoever handles a labels-only order must tell the factory/warehouse to send the
+  printed labels to the customer.
+
+### The shop is dark, and "we label your vials" is everywhere
+- Home "Need the peptides too?" and `/shop/` are navy like the label studio and the label pricing
+  section. Product cards are dark glass; their vials are rendered in the studio's dark tone
+  (`vial/snapshots.js` takes a tone — cart, checkout and order pages keep the light renders; the
+  product sheet stays light).
+- A **"Your brand on every vial you buy here"** strip — three sample brands' labels drawn by the
+  studio's own renderer — under the home grid and at the top of the shop. The cart drawer shows
+  "Put your brand on these vials — 50¢ a label, applied free" whenever it holds peptides with no
+  labels. FAQ "Can I buy labels on their own?" now answers yes, with the half-price pitch; the
+  pricing section and its calculator show the labels-only rate; Shipping and Refunds pages cover
+  labels on their own.
+- Also fixed: the studio's mobile price bar was white text on a white bar.
+
+Tests: `tests/test_white_label.py`, `tests/test_site_catalog.py` (multiplier, FAQ, studio modes,
+strips). Suite: **1421 passed** in the worktree.

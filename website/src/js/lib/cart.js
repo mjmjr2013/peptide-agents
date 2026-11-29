@@ -1,7 +1,7 @@
 // The cart. Lines hold WHAT was chosen (SKU, unit, quantity, design) and never a
 // price — totals are recomputed from the catalog on every read, so an old cart in
 // someone's browser can never carry a stale price into checkout.
-import { variant, unitPrice, priceDesign, labelRate, shippingOption, DEFAULT_SHIPPING, round2, KIT_VIALS, LABELS_PER_KIT, displayName } from './catalog.js';
+import { variant, unitPrice, priceDesign, labelRate, shippingOption, DEFAULT_SHIPPING, round2, KIT_VIALS, LABELS_PER_KIT, LABELS_ONLY_MULTIPLIER, LABEL_VIAL_SIZES, displayName } from './catalog.js';
 import { cardMode } from './payments.js';
 
 const KEY = 'northline.cart.v1';
@@ -19,6 +19,8 @@ function valid(line) {
   if (!line || typeof line !== 'object') return false;
   if (line.type === 'product') return !!variant(line.sku) && ['vial', 'kit'].includes(line.unit) && line.qty > 0;
   if (line.type === 'label-run') return Array.isArray(line.designs) && line.designs.length > 0 && line.designs.every((d) => variant(d.sku));
+  if (line.type === 'label-pack') return Array.isArray(line.labels) && line.labels.length > 0
+    && line.labels.every((d) => d && typeof d.name === 'string' && d.name.trim() && d.qty > 0 && LABEL_VIAL_SIZES.includes(d.vialMl));
   return false;
 }
 
@@ -74,6 +76,23 @@ export function addLabelRun(run) {
   return id;
 }
 
+/** Labels on their own: printed with the customer's own product text and shipped to
+ *  them to apply — nothing from our stock. Priced at the labels-only rate. */
+export function addLabelPack(pack) {
+  const id = `k:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  lines.push({
+    id,
+    type: 'label-pack',
+    brand: pack.brand || 'Custom label',
+    template: pack.template,
+    preview: pack.preview || null,
+    designId: pack.designId,
+    labels: pack.labels.map((d) => ({ name: d.name.trim(), strength: (d.strength || '').trim(), vialMl: d.vialMl, qty: Math.round(d.qty) })),
+  });
+  save();
+  return id;
+}
+
 export function setQty(id, qty) {
   const line = lines.find((l) => l.id === id);
   if (!line || line.type !== 'product') return;
@@ -95,15 +114,26 @@ export function count() {
   return lines.reduce((n, l) => n + (l.type === 'product' ? l.qty : 1), 0);
 }
 
-/** Labels a label-run line carries: one per vial, ten per kit. */
-export const lineLabels = (line) => (line.type === 'label-run'
-  ? line.designs.reduce((s, d) => s + d.kits * LABELS_PER_KIT, 0) : 0);
+/** Labels a line carries: a label run has one per vial (ten per kit); a label pack
+ *  has the quantities the customer chose. */
+export const lineLabels = (line) => {
+  if (line.type === 'label-run') return line.designs.reduce((s, d) => s + d.kits * LABELS_PER_KIT, 0);
+  if (line.type === 'label-pack') return line.labels.reduce((s, d) => s + d.qty, 0);
+  return 0;
+};
 
-/** Price a line. Label runs need the ORDER's label rate (one rate for every label). */
+/** Price a line. Label lines need the ORDER's label rate (one tier for every label);
+ *  a label pack pays LABELS_ONLY_MULTIPLIER times it. */
 export function priceLine(line, rate = 0) {
   if (line.type === 'product') {
     const each = unitPrice(line.sku, line.unit);
     return { each, total: round2(each * line.qty) };
+  }
+  if (line.type === 'label-pack') {
+    const labels = lineLabels(line);
+    const each = round2(rate * LABELS_ONLY_MULTIPLIER);
+    const labelFee = round2(labels * each);
+    return { parts: [], product: 0, labels, rate: each, labelFee, total: labelFee };
   }
   const parts = line.designs.map((d) => priceDesign(d.sku, d.kits)).filter(Boolean);
   const product = round2(parts.reduce((s, p) => s + p.product, 0));
@@ -118,6 +148,14 @@ export function describe(line) {
     return {
       title: `${v.product.name} ${v.strength}`,
       meta: line.unit === 'kit' ? `Kit · ${KIT_VIALS} vials` : 'Single vial',
+    };
+  }
+  if (line.type === 'label-pack') {
+    const n = lineLabels(line);
+    return {
+      title: `Labels only — ${line.brand}`,
+      meta: `${line.labels.length} design${line.labels.length > 1 ? 's' : ''} · ${n.toLocaleString()} labels, shipped to you`,
+      items: line.labels.map((d) => `${[d.name, d.strength].filter(Boolean).join(' ')} × ${d.qty.toLocaleString()} (${d.vialMl} mL vial)`),
     };
   }
   const vials = line.designs.reduce((s, d) => s + d.kits * KIT_VIALS, 0);
@@ -165,6 +203,9 @@ export function snapshot(method = defaultMethod()) {
     method,
     labels: totalLabels,
     labelRate: rate,
+    labelsOnlyRate: round2(rate * LABELS_ONLY_MULTIPLIER),
     hasLabelRun: priced.some((l) => l.type === 'label-run'),
+    hasLabelPack: priced.some((l) => l.type === 'label-pack'),
+    hasProducts: priced.some((l) => l.type === 'product'),
   };
 }

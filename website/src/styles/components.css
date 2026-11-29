@@ -129,6 +129,14 @@ body[data-header-solid] .site-header { background: rgba(2, 10, 25, .78); backdro
 .drawer-body { flex: 1; overflow-y: auto; padding: 4px 26px 20px; overscroll-behavior: contain; }
 .drawer-foot { padding: 18px 26px 24px; border-top: 1px solid var(--hair); background: #fbfbfc; }
 .drawer-empty { padding: 48px 0; text-align: center; color: var(--ink-3); }
+/* peptides in the cart, no labels on them: say plainly that we label them */
+.drawer-nudge { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin: 16px 0 4px; padding: 14px 16px; border-radius: 16px; color: #fff; background: radial-gradient(90% 140% at 90% 0%, rgba(89,128,166,.5), transparent 60%), linear-gradient(135deg, var(--navy-850), var(--navy-950)); transition: transform .5s var(--ease); }
+.drawer-nudge:hover { transform: translateY(-2px); }
+.drawer-nudge-icon { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.1); }
+.drawer-nudge-icon svg { width: 18px; height: 18px; }
+.drawer-nudge strong { display: block; font-size: 14.5px; }
+.drawer-nudge small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--ice-300); }
+.drawer-nudge .arrow { width: 16px; height: 16px; }
 .drawer-empty .btn { margin-top: 18px; }
 
 .line { display: grid; grid-template-columns: 76px 1fr auto; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
@@ -168,6 +176,9 @@ body[data-header-solid] .site-header { background: rgba(2, 10, 25, .78); backdro
 }
 .chip:hover { border-color: var(--ink-3); }
 .chip[aria-pressed="true"], .chip.is-active { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+.dark .chip { background: rgba(255,255,255,.04); border-color: var(--hair-dark); color: var(--on-dark-2); }
+.dark .chip:hover { border-color: rgba(185,213,240,.4); }
+.dark .chip[aria-pressed="true"], .dark .chip.is-active { background: #fff; border-color: #fff; color: var(--navy-900); }
 .chip .count { font-size: 12px; opacity: .6; font-variant-numeric: tabular-nums; }
 
 .segmented { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: var(--r-pill); background: rgba(10, 18, 34, .06); }
@@ -261,6 +272,10 @@ body[data-header-solid] .site-header { background: rgba(2, 10, 25, .78); backdro
 .search svg { position: absolute; left: 15px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--ink-4); pointer-events: none; }
 .search input { width: 100%; height: 44px; border-radius: 999px; border: 1px solid var(--hair-2); background: #fff; padding: 0 16px 0 42px; font-size: 15px; transition: border-color .2s, box-shadow .2s; }
 .search input:focus { outline: none; border-color: var(--steel-500); box-shadow: 0 0 0 4px rgba(89,128,166,.15); }
+.dark .search svg { color: var(--on-dark-3); }
+.dark .search input { background: rgba(255,255,255,.05); border-color: var(--hair-dark); color: var(--on-dark); }
+.dark .search input::placeholder { color: var(--on-dark-3); }
+.dark .search input:focus { border-color: var(--steel-400); box-shadow: 0 0 0 4px rgba(128,164,200,.18); }
 
 /* ── stock (the §39 lot gate on the site) ─────────────────────────────────── */
 .line-warn { font-size: 13px; font-weight: 600; color: #a34a00; margin-top: 4px; }
@@ -268,10 +283,11 @@ body[data-header-solid] .site-header { background: rgba(2, 10, 25, .78); backdro
 .restock-box { margin-top: 24px; padding: 18px 20px; border-radius: 18px; background: #fff7e8; border: 1px solid #f0d9a8; }
 .restock-box strong { display: block; font-size: 16px; color: #7a4a00; }
 .restock-box p { margin: 6px 0 14px; font-size: 14px; color: var(--ink-3); }
-.pcard-stock { position: absolute; top: 14px; right: 14px; z-index: 2; background: #fff4de; color: #7a4a00; }
-.pcard.is-restocking .pcard-media img { opacity: .72; filter: saturate(.7); }
+.pcard-stock { position: absolute; top: 14px; right: 14px; z-index: 2; background: rgba(255,196,92,.16); color: #ffd58a; border: 1px solid rgba(255,196,92,.32); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.pcard.is-restocking .pcard-media img { opacity: .62; filter: saturate(.65); }
 .stock-banner, .stock-note, .co-restock { padding: 16px 20px; border-radius: 18px; background: #fff7e8; border: 1px solid #f0d9a8; color: #5c3b00; font-size: 14.5px; line-height: 1.5; }
 .stock-banner { margin: 0 0 18px; }
+.dark .stock-banner { background: rgba(255,196,92,.08); border-color: rgba(255,196,92,.26); color: #ffe2ad; }
 .stock-note { margin: 0; }
 .co-restock { margin: 0 0 16px; }
 .co-restock p { margin: 4px 0 10px; color: var(--ink-3); }

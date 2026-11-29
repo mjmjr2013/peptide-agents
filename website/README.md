@@ -94,6 +94,11 @@ data never touches this site or our servers (PCI SAQ A). Collect.js returns a si
                  "logo": "data:image/png;base64,…",
                  "labels": { "BC10": "data:image/png;base64,…" } }  // print-ready, 2112 px wide
   }],
+  "labelPacks": [{                                                  // labels on their own, shipped unapplied
+    "designId": "d…", "brand": "Meridian Clinic",
+    "labels": [{ "name": "BPC-157", "strength": "10 mg", "vialMl": 3, "qty": 250 }],   // vialMl: 3 | 10
+    "artwork": { "design": { /* … */ }, "logo": "data:…", "labels": ["data:image/png;base64,…"] }  // one per line
+  }],
   "contact":  { "email": "…", "phone": "…", "company": "…" },
   "shipping": { "firstName", "lastName", "address1", "address2", "city", "state", "zip", "country": "US" },
   "billing":  { /* same shape */ },
@@ -107,8 +112,9 @@ data never touches this site or our servers (PCI SAQ A). Collect.js returns a si
 The server should:
 
 1. Re-price every line from `core/price_sheets.py` (`US_ROWS` vial/kit prices; labels with
-   `core/white_label.label_fee(total labels on the whole order)` — one rate for all of them,
-   kits × 10 labels, no minimum; shipping `core/shipping.shipping_quote(shippingSpeed, …,
+   `core/white_label.quote_order(applied, labels_only)` — ONE tier from every label on the
+   order (kits × 10 applied + every labels-only quantity), labels-only at
+   `LABELS_ONLY_MULTIPLIER` (2×) that rate, no minimum; shipping `core/shipping.shipping_quote(shippingSpeed, …,
    warehouse="us")` — $15 standard or $30 overnight).
    Reject the order if its total differs from `client.total` — never charge the browser's number.
 2. Charge with `POST https://seamlesschex.transactiongateway.com/api/transact.php`

@@ -125,4 +125,20 @@ def test_site_catalog_carries_the_label_card():
     rates = _committed()["labelRates"]
     assert rates["basis"] == "order"
     assert rates["labelsPerKit"] == white_label.LABELS_PER_KIT
+    assert rates["labelsOnlyMultiplier"] == white_label.LABELS_ONLY_MULTIPLIER
     assert [(t["min"], t["max"], t["rate"]) for t in rates["tiers"]] == white_label.TIERS
+
+
+def test_the_site_sells_labels_on_their_own_but_pushes_the_peptides_deal():
+    """Jordan, 2026-11-29: an option to order just the labels, shipped to the
+    customer — while making it obvious that we label vials bought from us."""
+    home = (SITE / "index.html").read_text()
+    assert "custom labels come with the peptides you order from us" not in home
+    assert "Can I buy labels on their own?</summary>\n            <p>Yes" in home
+    studio = (SITE / "studio" / "index.html").read_text()
+    assert 'data-mode="applied"' in studio and 'data-mode="loose"' in studio
+    assert "Best value" in studio
+    # the "we label your vials" strip on the home teaser and the shop
+    for page in (home, (SITE / "shop" / "index.html").read_text()):
+        assert "Your brand on every vial you buy here." in page and "data-label-fan" in page
+

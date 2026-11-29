@@ -54,13 +54,17 @@ export function displayName(sku) {
 }
 
 // ── custom labels (rate card, core/white_label.TIERS — the one Lily quotes too) ─
-// Labels come only with the vials they go on (one per vial, ten per kit), and
-// applying them is free. ONE rate covers every label on the order, chosen by the
-// order's total label count; no minimum; design, product and strength don't matter.
+// Labels on vials bought from us: one per vial, ten per kit, applied free. Labels on
+// their own (printed and shipped, not applied) cost LABELS_ONLY_MULTIPLIER x the rate.
+// ONE tier covers every label on the order — both kinds — chosen by the order's total
+// label count; no minimum; design, product and strength don't matter.
 export const LABELS_PER_KIT = LABEL_RATES.labelsPerKit;
 export const TOP_LABEL_RATE = LABEL_RATES.tiers[0].rate;
 export const LOW_LABEL_RATE = LABEL_RATES.tiers[LABEL_RATES.tiers.length - 1].rate;
 export const MIN_KITS_PER_DESIGN = 1;
+export const LABELS_ONLY_MULTIPLIER = LABEL_RATES.labelsOnlyMultiplier;
+/** Vial sizes a labels-only design can be printed for — the two the factory prints. */
+export const LABEL_VIAL_SIZES = [3, 10];
 
 const tierOf = (n) => LABEL_RATES.tiers.findIndex((t) => n >= t.min && (t.max == null || n <= t.max));
 
@@ -71,6 +75,12 @@ export function labelRate(totalLabels) {
 }
 
 export function labelTierIndex(totalLabels) { return tierOf(totalLabels); }
+
+/** Per-label rate for labels bought WITHOUT the peptides they go on (null for none). */
+export function labelsOnlyRate(totalLabels) {
+  const r = labelRate(totalLabels);
+  return r == null ? null : round2(r * LABELS_ONLY_MULTIPLIER);
+}
 
 /** The next cheaper tier above `totalLabels`, or null at the bottom rate. */
 export function nextLabelTier(totalLabels) {
@@ -96,8 +106,9 @@ export function money(n) {
   return Number.isInteger(round2(n)) ? usd0.format(n) : usd2.format(n);
 }
 
+/** 50¢ under a dollar, $1.00 from a dollar up. */
 export function cents(rate) {
-  return `${Math.round(rate * 100)}¢`;
+  return rate >= 1 ? usd2.format(rate) : `${Math.round(rate * 100)}¢`;
 }
 
 export function searchText(p) {

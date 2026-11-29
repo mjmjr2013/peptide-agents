@@ -1,7 +1,7 @@
 // Shared chrome: header behaviour, mobile menu, cart drawer, toasts and the
 // WhatsApp links. Every page calls initChrome() once.
 import * as cart from './cart.js';
-import { money, cents, variant, KIT_VIALS, shippingOption, shippingLabel } from './catalog.js';
+import { money, cents, variant, KIT_VIALS, TOP_LABEL_RATE, shippingOption, shippingLabel } from './catalog.js';
 import { waLink, orderMessage } from './whatsapp.js';
 import { lockScroll } from './motion.js';
 import { cachedSnapshot } from '../vial/snapshots.js';
@@ -9,8 +9,9 @@ import { restocking, onStock } from './stock.js';
 
 /** Lines that can't be bought right now (a SKU without a released lot). */
 export function restockingLines(snap) {
-  return snap.lines.filter((l) => (l.type === 'product'
-    ? restocking(l.sku) : l.designs.some((d) => restocking(d.sku))));
+  // a label pack is printed for the customer's own vials — nothing from our stock
+  return snap.lines.filter((l) => (l.type === 'product' ? restocking(l.sku)
+    : l.type === 'label-run' ? l.designs.some((d) => restocking(d.sku)) : false));
 }
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,6 +21,7 @@ export const icons = {
   plus: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>',
   minus: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h10"/></svg>',
   arrow: '<svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg>',
+  tag: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.3V4.5a1 1 0 0 1 1-1h5.8l6.2 6.2a1.4 1.4 0 0 1 0 2l-4.4 4.4a1.4 1.4 0 0 1-2 0z"/><circle cx="7.2" cy="7.2" r="1.2"/></svg>',
   check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
   lock: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>',
   wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>',
@@ -114,7 +116,7 @@ export function closeCart() {
 }
 
 function thumbFor(line) {
-  if (line.type === 'label-run') {
+  if (line.type === 'label-run' || line.type === 'label-pack') {
     return line.preview
       ? `<div class="line-thumb is-label"><img src="${line.preview}" alt=""></div>`
       : `<div class="line-thumb"></div>`;
@@ -147,7 +149,7 @@ function renderCart(snap) {
   body.innerHTML = snap.lines.map((l) => {
     const meta = l.type === 'product'
       ? `${esc(l.info.meta)} · ${money(l.price.each)} each`
-      : `${esc(l.info.meta)}<br>${l.info.items.map(esc).join('<br>')}<br>Labels ${money(l.price.labelFee)} · ${l.price.labels.toLocaleString()} × ${cents(snap.labelRate)}, applied free`;
+      : `${esc(l.info.meta)}<br>${l.info.items.map(esc).join('<br>')}<br>Labels ${money(l.price.labelFee)} · ${l.price.labels.toLocaleString()} × ${cents(l.price.rate)}, ${l.type === 'label-pack' ? 'shipped to you' : 'applied free'}`;
     const actions = l.type === 'product'
       ? `<div class="stepper" role="group" aria-label="Quantity">
            <button type="button" data-dec="${l.id}" aria-label="Decrease">${icons.minus}</button>
@@ -165,7 +167,7 @@ function renderCart(snap) {
       </div>
       <div class="line-price">${money(l.price.total)}</div>
     </div>`;
-  }).join('');
+  }).join('') + labelNudge(snap);
   foot.innerHTML = `
     <div class="totals">
       <div class="row"><span>Subtotal</span><span>${money(snap.subtotal)}</span></div>
@@ -173,10 +175,21 @@ function renderCart(snap) {
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
     ${snap.ship.id === 'standard' ? `<p class="tiny muted" style="margin:10px 0 0">Need it faster? Choose overnight (${money(shippingOption('overnight').usd)}) at checkout.</p>` : ''}
-    ${snap.hasLabelRun ? '<p class="tiny muted" style="margin:12px 0 0">Label runs: we email you a print proof — nothing prints until you approve it.</p>' : ''}
+    ${snap.hasLabelRun || snap.hasLabelPack ? '<p class="tiny muted" style="margin:12px 0 0">Custom labels: we email you a print proof — nothing prints until you approve it.</p>' : ''}
     ${blocked.size ? '<p class="line-warn" style="margin:12px 0 0">Some items are restocking. Remove them to check out.</p>' : ''}
     <a class="btn btn--navy btn--block btn--lg ${blocked.size ? 'is-disabled' : ''}" style="margin-top:16px" href="/checkout/" ${blocked.size ? 'aria-disabled="true" tabindex="-1"' : ''}>Checkout ${icons.arrow}</a>
     <a class="btn btn--ghost btn--block" style="margin-top:12px;height:auto" target="_blank" rel="noopener" href="${waLink(orderMessage(cart.snapshot('crypto')))}">Prefer crypto? Order on WhatsApp</a>`;
+}
+
+/** Peptides in the cart but no labels on them: say plainly that we label them. */
+function labelNudge(snap) {
+  const first = snap.lines.find((l) => l.type === 'product');
+  if (!first || snap.hasLabelRun) return '';
+  return `<a class="drawer-nudge" href="/studio/?sku=${encodeURIComponent(first.sku)}">
+    <span class="drawer-nudge-icon" aria-hidden="true">${icons.tag}</span>
+    <span><strong>Put your brand on these vials</strong><small>${cents(TOP_LABEL_RATE)} a label, applied free — no minimums</small></span>
+    ${icons.arrow}
+  </a>`;
 }
 
 function initCart() {

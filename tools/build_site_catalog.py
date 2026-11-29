@@ -157,6 +157,8 @@ def build() -> dict:
         "labelRates": {
             "basis": "order",
             "labelsPerKit": white_label.LABELS_PER_KIT,
+            # labels bought without the peptides: this many times the tier's rate
+            "labelsOnlyMultiplier": white_label.LABELS_ONLY_MULTIPLIER,
             "tiers": tiers,
         },
         "categories": copy["categories"],

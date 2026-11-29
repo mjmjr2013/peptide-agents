@@ -97,6 +97,46 @@
 .design-row .stepper button { width: 30px; }
 .design-row .stepper output { min-width: 28px; width: 34px; font-size: 13.5px; }
 
+/* step 3: label our vials (applied free) or labels on their own (shipped) */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 6px; }
+.mode { position: relative; display: grid; gap: 4px; align-content: start; text-align: left; padding: 16px 16px 14px; border-radius: 18px; border: 1px solid var(--hair-2); background: #fff; transition: border-color .25s, box-shadow .3s, background-color .25s; }
+.mode:hover { border-color: var(--ink-3); }
+.mode[aria-pressed="true"] { border-color: var(--navy-900); box-shadow: 0 0 0 1px var(--navy-900); background: #fbfcfd; }
+.mode:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(89,128,166,.25); }
+.mode strong { font-size: 15px; line-height: 1.25; display: flex; align-items: center; gap: 10px; }
+.mode strong::before { content: ""; width: 18px; height: 18px; flex: none; border-radius: 50%; border: 1.5px solid var(--hair-2); box-sizing: border-box; transition: border .2s; }
+.mode[aria-pressed="true"] strong::before { border: 5.5px solid var(--navy-900); }
+.mode small { color: var(--ink-3); font-size: 13px; line-height: 1.4; padding-left: 28px; }
+.mode-price { padding-left: 28px; margin-top: 6px; font-size: 13px; color: var(--ink-3); }
+.mode-price b { font-family: var(--font-display); font-size: 21px; font-weight: 650; letter-spacing: -0.02em; color: var(--ink); margin-right: 2px; }
+.mode-badge { position: absolute; top: -10px; right: 12px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--steel-600); border-radius: 999px; padding: 3px 9px; }
+.mode-panel { display: grid; gap: 18px; }
+.mode-panel[hidden] { display: none; }
+.loose-list { display: grid; gap: 10px; }
+.loose-row { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: 16px; border: 1px solid var(--hair); transition: border-color .25s, background-color .25s; }
+.loose-row.is-preview { border-color: var(--navy-900); background: #fbfcfd; }
+.loose-row canvas { width: 74px; height: auto; aspect-ratio: 1.76; margin-top: 28px; border-radius: 5px; box-shadow: 0 4px 10px -6px rgba(10,18,34,.5); }
+.loose-fields { display: grid; gap: 12px; min-width: 0; }
+.loose-fields .grid2 { gap: 10px; }
+.loose-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.vial-opts { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--paper); }
+.vial-opts button { height: 30px; padding: 0 10px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); transition: background-color .2s, color .2s, box-shadow .2s; }
+.vial-opts button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(10,18,34,.16); }
+.loose-qty input { width: 64px; -moz-appearance: textfield; appearance: textfield; }
+.loose-qty input::-webkit-outer-spin-button, .loose-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.loose-price { margin-left: auto; font-weight: 650; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.loose-add { justify-self: start; }
+.mode-nudge { display: grid; gap: 2px; text-align: left; padding: 14px 16px; border-radius: 14px; background: var(--ice-100); border: 1px solid rgba(72,105,139,.18); color: var(--navy-800); transition: background-color .25s; }
+.mode-nudge:hover { background: #e2edf9; }
+.mode-nudge strong { font-size: 14px; }
+.mode-nudge span { font-size: 13px; color: var(--steel-600); }
+.mode-nudge span::after { content: " →"; }
+.sum-upsell { padding: 10px 12px; border-radius: 12px; background: var(--paper); }
+@media (max-width: 560px) {
+  .modes { grid-template-columns: 1fr; }
+  .loose-row { grid-template-columns: minmax(0, 1fr); }
+  .loose-row canvas { display: none; }
+}
 .summary-card .totals .row.muted b { color: var(--ink-2); font-weight: 600; }
 .sum-empty { color: var(--ink-4); font-size: 14.5px; padding: 6px 0; }
 .sum-lines { display: grid; gap: 6px; margin-bottom: 12px; font-size: 13.5px; color: var(--ink-3); }
@@ -123,6 +163,6 @@
     box-shadow: var(--shadow-3); border: 1px solid var(--hair);
   }
   .studio-bar small { display: block; font-size: 12px; color: var(--ink-3); }
-  .studio-bar strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .studio-bar strong { font-size: 18px; font-variant-numeric: tabular-nums; color: var(--ink); }
 }
 @media (max-width: 520px) { .templates { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .tpl small { display: none; } }
