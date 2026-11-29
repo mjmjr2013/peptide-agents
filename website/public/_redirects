@@ -1,2 +1,6 @@
-/coa.html  /coa/  301
-/*  /index.html  200
+# Cloudflare Pages redirects. /coa/ is printed as a QR code on every vial label —
+# never move it. Unknown paths fall through to 404.html (no catch-all on purpose).
+/coa.html     /coa/      301
+/index.html   /          301
+/labels       /studio/   302
+/custom       /studio/   302

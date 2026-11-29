@@ -1,0 +1,54 @@
+import{B as e,C as t,D as n,K as r,L as i,P as a,U as o,X as s,d as c,g as l,h as u,i as d,l as f,m as p,n as m,p as h,r as g,u as _,x as v,z as y}from"./boot-6KIefQ7T.js";var b=e=>i().find(t=>t.id===e)?.name||``;function x(e,{tag:t}={}){let n=e.variants.map(e=>e.strength).join(` · `),r=e.variants[0],i=h(r.sku),a=i?`<img src="${i}" alt="" loading="lazy">`:`<span class="ph"></span><img data-snap="${r.sku}" alt="" hidden>`;return`<button class="pcard" type="button" data-product="${e.id}" aria-label="${g(e.name)} — view options">
+    <div class="pcard-media">${t?`<span class="badge pcard-tag">${g(t)}</span>`:``}<span class="badge pcard-stock" hidden>Restocking</span>${a}</div>
+    <div class="pcard-body">
+      <span class="pcard-name">${g(e.name)}</span>
+      <span class="pcard-desc">${g(e.descriptor)}</span>
+      <div class="pcard-foot">
+        <span class="pcard-price">from <b>${o(y(e))}</b> / vial<br><span class="pcard-sizes">${g(n)}</span></span>
+        <span class="pcard-go" aria-hidden="true">${d.arrow}</span>
+      </div>
+    </div>
+  </button>`}var S=new WeakSet;function C(e){e.querySelectorAll(`[data-product]`).forEach(e=>{let t=r(e.dataset.product),n=e.querySelector(`.pcard-stock`);if(!t||!n)return;let i=t.variants.every(e=>c(e.sku));n.hidden=!i,e.classList.toggle(`is-restocking`,i)})}function w(e=document){S.has(e)?C(e):(S.add(e),_(()=>C(e)))}function T(e=document){let t=[...e.querySelectorAll(`img[data-snap]`)];if(!t.length)return;let n=new IntersectionObserver(e=>{e.forEach(e=>{if(!e.isIntersecting)return;n.unobserve(e.target);let t=e.target.querySelector(`img[data-snap]`);if(!t)return;let r=t.dataset.snap;p(r).then(e=>{let n=t.parentElement?.querySelector(`.ph`);e?t.src=e:(t.src=s(r).label,t.classList.add(`is-label`)),t.hidden=!1,t.removeAttribute(`data-snap`),t.style.opacity=`0`,requestAnimationFrame(()=>{t.style.opacity=`1`,n?.remove()})})})},{rootMargin:`300px 0px`});t.forEach(e=>n.observe(e.parentElement))}var E,D,O,k;async function A(e){if(O)return O;try{let{VialStage:t,VialModel:n,attachRotate:r}=await u(async()=>{let{VialStage:e,VialModel:t,attachRotate:n}=await import(`./stage-C-8YM0aK.js`);return{VialStage:e,VialModel:t,attachRotate:n}},[]),i=new t(e,{maxDpr:2}),a=new n({tone:`light`,floor:`shadow`,cap:`#1a2a4c`});i.root.add(a.group);let o=r(e,a.spin,{auto:.35,start:-.2});i.ticks.add(e=>o.tick(e));let c=new Map;return O={stage:i,model:a,rot:o,async show(e){let t=s(e);a.set({size:t.vialMl>=10?`10ml`:`3ml`,contents:t.form===`liquid`?`liquid`:`powder`}),c.has(e)||c.set(e,await i.loadTexture(t.label)),a.setLabel(c.get(e)),i.resize(),i.frame(a.height,{fill:.64})}},i.onResize=()=>i.frame(a.height,{fill:.64}),i.start(),O}catch{return e.replaceWith(Object.assign(document.createElement(`div`),{className:`sheet-fallback`})),null}}function j(){_(()=>{E?.classList.contains(`is-open`)&&k&&M()}),D=document.createElement(`div`),D.className=`scrim`,E=document.createElement(`div`),E.className=`sheet`,E.setAttribute(`role`,`dialog`),E.setAttribute(`aria-modal`,`true`),E.setAttribute(`aria-labelledby`,`sheet-title`),E.innerHTML=`
+    <button class="icon-btn close" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="sheet-media"><canvas role="img" aria-label="3D vial preview"></canvas><span class="try-hint small">Drag to turn</span></div>
+    <div class="sheet-body" data-body></div>`,document.body.append(D,E),D.addEventListener(`click`,F),E.querySelector(`[data-close]`).addEventListener(`click`,F),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&E.classList.contains(`is-open`)&&F()}),E.addEventListener(`click`,N)}function M(){let{p:t,sku:r,unit:i,qty:l}=k,u=s(r),p=e(r),m=i===`kit`?u.kitPrice:u.vialPrice,h=E.querySelector(`[data-body]`);h.innerHTML=`
+    <span class="badge">${g(b(t.category))}</span>
+    <h2 id="sheet-title">${g(t.name)}</h2>
+    <p class="sheet-desc">${g(t.descriptor)}</p>
+    ${t.variants.length>1?`<div class="opt-group"><span class="label">Strength</span><div class="sizes">
+      ${t.variants.map(e=>`<button class="size-btn" type="button" data-sku="${e.sku}" aria-pressed="${e.sku===r}">${g(e.strength)}</button>`).join(``)}
+    </div></div>`:`<div class="opt-group"><span class="label">Strength</span><div class="sizes"><span class="size-btn" aria-pressed="true">${g(u.strength)}</span></div></div>`}
+    <div class="opt-group"><span class="label">Buy</span><div class="units">
+      <button class="unit-opt" type="button" data-unit="vial" aria-pressed="${i===`vial`}">
+        <span><strong>Single vial</strong><small>${u.vialMl} mL vial</small></span>
+        <span class="p">${o(u.vialPrice)}</span>
+      </button>
+      <button class="unit-opt" type="button" data-unit="kit" aria-pressed="${i===`kit`}">
+        <span><strong>Kit · ${a} vials</strong><small>${o(u.kitPrice/a)} per vial</small></span>
+        <span class="p">${o(u.kitPrice)}${p>0?`<span class="save">Save ${o(p)}</span>`:``}</span>
+      </button>
+    </div></div>
+    ${f(r)?`<div class="buy-row">
+      <div class="stepper stepper--lg" role="group" aria-label="Quantity">
+        <button type="button" data-q="-1" aria-label="Decrease">${d.minus}</button>
+        <output>${l}</output>
+        <button type="button" data-q="1" aria-label="Increase">${d.plus}</button>
+      </div>
+      <button class="btn btn--navy btn--lg" type="button" data-add>Add to cart — ${o(m*l)}</button>
+    </div>`:`<div class="restock-box">
+      <strong>${c(r)?`Restocking`:`Checking stock…`}</strong>
+      <p>Every lot is third-party tested, and nothing goes on sale until its report is in. This one goes on sale here as soon as its lot is released.</p>
+      <a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="${v(`Hi — when will ${t.name} ${u.strength} be back in stock?`)}">Ask about timing on WhatsApp</a>
+    </div>`}
+    <div class="sheet-meta">
+      <div><span>Form</span><b>${u.form===`liquid`?`Liquid`:`Lyophilized powder`} · ${u.vialMl} mL vial</b></div>
+      <div><span>Ships</span><b>Overnight from US stock · ${o(n())} flat</b></div>
+      <div><span>Testing</span><b>Every lot tested before sale · <a href="/coa/" style="text-decoration:underline;text-underline-offset:3px">lab results</a></b></div>
+    </div>
+    <a class="wl-link" href="/studio/?sku=${encodeURIComponent(r)}">
+      <span><strong>Put your brand on this vial</strong><small>50¢ a label, applied free — no minimums</small></span>
+      ${d.arrow}
+    </a>
+    <p class="tiny muted" style="margin:18px 0 0">For laboratory research use only. Not for human or veterinary use.</p>`}function N(e){let n=e.target.closest(`[data-sku],[data-unit],[data-q],[data-add]`);if(n){if(n.dataset.sku)k.sku=n.dataset.sku,M(),O?.show(k.sku);else if(n.dataset.unit)k.unit=n.dataset.unit,M();else if(n.dataset.q)k.qty=Math.max(1,Math.min(99,k.qty+Number(n.dataset.q))),M();else if(n.hasAttribute(`data-add`)){if(!f(k.sku)){M();return}let e=s(k.sku);t(k.sku,k.unit,k.qty),F(!0),m(`${e.product.name} ${e.strength}`)}}}async function P(e,t){let n=r(e);if(!n)return;E||j(),k={p:n,sku:t&&n.variants.some(e=>e.sku===t)?t:n.variants[0].sku,unit:`vial`,qty:1},M(),D.classList.add(`is-open`),E.classList.add(`is-open`),l(!0),history.replaceState(null,``,`#p=${n.id}`);let i=E.querySelector(`.sheet-media canvas`);(i?await A(i):O)?.show(k.sku),setTimeout(()=>E.querySelector(`[data-add]`)?.focus({preventScroll:!0}),120)}function F(e){E&&(D.classList.remove(`is-open`),E.classList.remove(`is-open`),l(!1),location.hash.startsWith(`#p=`)&&history.replaceState(null,``,location.pathname+location.search))}function I(){let e=location.hash.match(/^#p=([\w-]+)/);e&&r(e[1])&&P(e[1])}function L(e=document){e.addEventListener(`click`,e=>{let t=e.target.closest(`[data-product]`);t&&P(t.dataset.product)})}export{x as a,I as i,T as n,w as r,L as t};
