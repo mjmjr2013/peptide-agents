@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shop US stock — Northline Group</title>
+  <meta name="description" content="Thirty research compounds in US stock — single vials or kits of ten, shipped overnight. Independently HPLC + MS tested. Research use only.">
+  <meta name="theme-color" content="#f4f5f7">
+  <link rel="icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:title" content="Shop US stock — Northline Group">
+  <meta property="og:description" content="Research compounds in US stock, shipped overnight.">
+  <meta property="og:image" content="https://northlinesupplies.com/og-image.png">
+  <script type="module" src="/src/js/pages/shop.js"></script>
+</head>
+<body data-page="shop" data-header-theme="light">
+  <!-- @include header -->
+
+  <main id="main">
+    <section class="shop-hero light" data-theme="light">
+      <div class="container">
+        <p class="eyebrow">US stock</p>
+        <h1 class="display-l" data-split="now">Research compounds,<br>ready to ship.</h1>
+        <ul class="shop-facts reveal">
+          <li><b>Overnight</b> shipping, <span data-ship>$15</span> flat</li>
+          <li><b>Single vials</b> or kits of ten</li>
+          <li><b>Half price</b> per vial in a kit</li>
+          <li><b>HPLC + MS</b> tested</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="shop-body light" data-theme="light">
+      <div class="container">
+        <div class="shop-bar" data-bar>
+          <div class="chips" data-cats role="group" aria-label="Filter by category"></div>
+          <label class="search">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg>
+            <span class="visually-hidden">Search compounds</span>
+            <input type="search" placeholder="Search compounds" data-search autocomplete="off">
+          </label>
+        </div>
+        <div class="product-grid shop-grid" data-grid></div>
+        <p class="shop-empty" data-empty hidden>No compounds match that search. <button class="link-btn" type="button" data-clear>Clear search</button></p>
+
+        <a class="wl-banner reveal" href="/studio/">
+          <div class="wl-banner-copy">
+            <p class="eyebrow">Custom labels</p>
+            <h2 class="display-s">Your brand on every vial — 50¢ a label.</h2>
+            <p class="muted">Design it in the studio and we apply it free to every kit you order. No minimums.</p>
+          </div>
+          <span class="btn btn--white">Open the studio <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
+        </a>
+
+        <p class="tiny muted shop-ruo">All products are for laboratory research use only. Not for human or veterinary use. Prices in USD. International orders: <a data-wa href="#" style="text-decoration:underline">message our rep on WhatsApp</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include footer -->
+</body>
+</html>

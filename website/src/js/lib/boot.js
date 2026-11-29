@@ -1,0 +1,32 @@
+// Shared entry: fonts, base styles, chrome and motion. Every page imports this first.
+import '@fontsource-variable/inter';
+import '@fontsource-variable/inter-tight';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/jetbrains-mono';
+import '../../styles/base.css';
+import '../../styles/components.css';
+import { initChrome } from './ui.js';
+import { initMotion, reveals, splitHeadings } from './motion.js';
+import { SITE } from './config.js';
+import { shippingFor } from './cart.js';
+import { money, SHIPPING_WHATSAPP } from './catalog.js';
+
+export function boot({ smooth = true } = {}) {
+  initMotion({ smooth });
+  initChrome();
+  // Until the card gateway is live, copy that promises card checkout says so.
+  if (SITE.payments.card.mode === 'off') {
+    const swap = {
+      title: 'Order online',
+      body: 'Card checkout is launching soon. Until then, checkout hands your order to our rep on WhatsApp to pay in crypto.',
+      faq: 'Card checkout is launching soon. For now, check out as normal and your order goes to our rep on WhatsApp to pay in crypto.',
+    };
+    document.querySelectorAll('[data-card-copy]').forEach((el) => { if (swap[el.dataset.cardCopy]) el.textContent = swap[el.dataset.cardCopy]; });
+  }
+  // Shipping amounts in page copy come from the catalog (core/shipping.py), at the
+  // rate the visitor can actually check out at right now.
+  document.querySelectorAll('[data-ship]').forEach((el) => { el.textContent = money(shippingFor()); });
+  document.querySelectorAll('[data-ship-wa]').forEach((el) => { el.textContent = money(SHIPPING_WHATSAPP); });
+  requestAnimationFrame(() => { reveals(); splitHeadings(); });
+}

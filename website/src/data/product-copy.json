@@ -1,0 +1,172 @@
+{
+  "_comment": "Website copy for the US-stock shop. Hand-edited. PRICES DO NOT LIVE HERE: tools/build_site_catalog.py joins this file with core/price_sheets.py (US_ROWS) and writes src/data/catalog.json. Every US SKU must appear in exactly one product below or the build fails. Keep descriptors factual (structure / class), never therapeutic claims.",
+  "categories": [
+    { "id": "metabolic", "name": "Metabolic" },
+    { "id": "support", "name": "Support" },
+    { "id": "wellness", "name": "Wellness" },
+    { "id": "cognitive", "name": "Cognitive" },
+    { "id": "supplies", "name": "Supplies" }
+  ],
+  "products": [
+    {
+      "id": "glp-3-rt",
+      "name": "GLP-3 RT",
+      "aka": ["Retatrutide", "Reta"],
+      "category": "metabolic",
+      "descriptor": "Triple GIP / GLP-1 / GCG receptor agonist",
+      "featured": true,
+      "skus": ["RT10", "RT20", "RT30", "RT60"]
+    },
+    {
+      "id": "tirzepatide",
+      "name": "Tirzepatide",
+      "aka": ["Tirz"],
+      "category": "metabolic",
+      "descriptor": "Dual GIP / GLP-1 receptor agonist",
+      "featured": true,
+      "skus": ["TR10", "TR20", "TR30"]
+    },
+    {
+      "id": "semaglutide",
+      "name": "Semaglutide",
+      "aka": ["Sema"],
+      "category": "metabolic",
+      "descriptor": "GLP-1 receptor agonist",
+      "featured": true,
+      "skus": ["SM10", "SM20", "SM30"]
+    },
+    {
+      "id": "tesamorelin",
+      "name": "Tesamorelin",
+      "aka": [],
+      "category": "support",
+      "descriptor": "GHRH analog · trans-3-hexenoyl-GRF (1-44)",
+      "skus": ["TSM10"]
+    },
+    {
+      "id": "cjc-ipamorelin",
+      "name": "CJC-1295 + Ipamorelin",
+      "aka": ["CJC-1295", "Ipamorelin", "CJC Ipa"],
+      "category": "support",
+      "descriptor": "GHRH analog + GHRP blend · no DAC",
+      "skus": ["CP10"]
+    },
+    {
+      "id": "wolverine",
+      "name": "Wolverine",
+      "aka": ["BPC-157 + TB-500", "BPC TB blend"],
+      "category": "wellness",
+      "descriptor": "BPC-157 + TB-500 blend",
+      "featured": true,
+      "skus": ["BB10", "BB20"]
+    },
+    {
+      "id": "bpc-157",
+      "name": "BPC-157",
+      "aka": ["BPC"],
+      "category": "wellness",
+      "descriptor": "Pentadecapeptide · 15 amino acids",
+      "featured": true,
+      "skus": ["BC10"]
+    },
+    {
+      "id": "tb-500",
+      "name": "TB-500",
+      "aka": ["Thymosin beta-4", "TB500"],
+      "category": "wellness",
+      "descriptor": "Thymosin β4 fragment",
+      "skus": ["BT10"]
+    },
+    {
+      "id": "ghk-cu",
+      "name": "GHK-Cu",
+      "aka": ["Copper peptide"],
+      "category": "wellness",
+      "descriptor": "Gly-His-Lys · Cu²⁺ complex",
+      "featured": true,
+      "skus": ["CU50", "CU100"]
+    },
+    {
+      "id": "glow-70",
+      "name": "GLOW 70",
+      "aka": ["Glow"],
+      "category": "wellness",
+      "descriptor": "BPC-157 + TB-500 + GHK-Cu blend",
+      "skus": ["GLOW70"]
+    },
+    {
+      "id": "klow-80",
+      "name": "KLOW 80",
+      "aka": ["Klow"],
+      "category": "wellness",
+      "descriptor": "BPC-157 + TB-500 + GHK-Cu + KPV blend",
+      "skus": ["KLOW"]
+    },
+    {
+      "id": "kpv",
+      "name": "KPV",
+      "aka": ["Lys-Pro-Val"],
+      "category": "wellness",
+      "descriptor": "α-MSH C-terminal tripeptide · Lys-Pro-Val",
+      "skus": ["KPV10"]
+    },
+    {
+      "id": "pt-141",
+      "name": "PT-141",
+      "aka": ["Bremelanotide"],
+      "category": "wellness",
+      "descriptor": "Bremelanotide · melanocortin receptor agonist",
+      "skus": ["P41"]
+    },
+    {
+      "id": "melanotan-ii",
+      "name": "Melanotan II",
+      "aka": ["MT-2", "MT2"],
+      "category": "wellness",
+      "descriptor": "Cyclic α-MSH analog",
+      "skus": ["ML10"]
+    },
+    {
+      "id": "mots-c",
+      "name": "MOTS-c",
+      "aka": ["MOTSc"],
+      "category": "cognitive",
+      "descriptor": "Mitochondrial-derived peptide · MRWQEMGYIFYPRKLR",
+      "featured": true,
+      "skus": ["MS10", "MS40"]
+    },
+    {
+      "id": "nad",
+      "name": "NAD⁺",
+      "aka": ["NAD", "NAD+"],
+      "category": "cognitive",
+      "descriptor": "Nicotinamide adenine dinucleotide",
+      "featured": true,
+      "skus": ["NJ500", "NJ1000"]
+    },
+    {
+      "id": "semax",
+      "name": "Semax",
+      "aka": [],
+      "category": "cognitive",
+      "descriptor": "Heptapeptide · MEHFPGP",
+      "skus": ["XA10"]
+    },
+    {
+      "id": "selank",
+      "name": "Selank",
+      "aka": [],
+      "category": "cognitive",
+      "descriptor": "Heptapeptide · TKPRPGP",
+      "skus": ["SK10"]
+    },
+    {
+      "id": "bac-water",
+      "name": "Bacteriostatic Water",
+      "aka": ["Bac water", "BAC"],
+      "category": "supplies",
+      "descriptor": "0.9% benzyl alcohol · meets USP",
+      "skus": ["BAC10"]
+    }
+  ]
+}

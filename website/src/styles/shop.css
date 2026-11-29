@@ -1,0 +1,34 @@
+.shop-hero { padding: calc(var(--header-h) + clamp(56px, 8vw, 110px)) 0 clamp(36px, 5vw, 56px); }
+.shop-hero h1 { margin: 16px 0 28px; }
+.shop-facts { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.shop-facts li { padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--hair); font-size: 14px; color: var(--ink-3); }
+.shop-facts b { color: var(--ink); font-weight: 600; }
+.shop-body { padding-bottom: clamp(80px, 10vw, 140px); }
+.shop-bar {
+  position: sticky; top: calc(var(--header-h) - 1px); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 0; margin-bottom: 18px; background: rgba(244,245,247,.86); backdrop-filter: saturate(160%) blur(16px); -webkit-backdrop-filter: saturate(160%) blur(16px);
+}
+.shop-bar::after { content: ""; position: absolute; left: calc(var(--gutter) * -1); right: calc(var(--gutter) * -1); bottom: 0; height: 1px; background: var(--hair); opacity: 0; transition: opacity .3s; }
+.shop-bar.is-stuck::after { opacity: 1; }
+.shop-bar .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.shop-bar .chips::-webkit-scrollbar { display: none; }
+.shop-bar .chip { flex: none; }
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.shop-grid .pcard { opacity: 0; transform: translateY(20px); animation: cardin .8s var(--ease) forwards; }
+@keyframes cardin { to { opacity: 1; transform: none; } }
+.shop-empty { text-align: center; padding: 60px 0; color: var(--ink-3); }
+.wl-banner {
+  margin-top: clamp(56px, 7vw, 96px); display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap;
+  padding: clamp(28px, 4vw, 48px); border-radius: var(--r-xl); color: var(--on-dark);
+  background: radial-gradient(70% 120% at 85% 20%, rgba(89,128,166,.55), transparent 60%), linear-gradient(130deg, var(--navy-850), var(--navy-950));
+  box-shadow: var(--shadow-3); transition: transform .7s var(--ease);
+}
+.wl-banner:hover { transform: translateY(-4px); }
+.wl-banner .eyebrow { color: var(--ice-300); }
+.wl-banner h2 { margin: 14px 0 10px; max-width: 22ch; }
+.wl-banner .muted { color: var(--on-dark-2); margin: 0; }
+.shop-ruo { margin-top: 36px; text-align: center; }
+@media (max-width: 760px) {
+  .shop-bar { flex-direction: column; align-items: stretch; }
+  .search { flex: none; }
+}

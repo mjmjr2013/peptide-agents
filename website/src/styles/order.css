@@ -1,0 +1,24 @@
+.ord { padding: calc(var(--header-h) + clamp(48px, 7vw, 96px)) var(--gutter) clamp(80px, 10vw, 140px); }
+.ord-head { text-align: center; }
+.ord-mark { width: 84px; height: 84px; margin: 0 auto 26px; border-radius: 50%; display: grid; place-items: center; background: var(--navy-900); color: #fff; box-shadow: 0 24px 50px -20px rgba(4,20,48,.6); }
+.ord-mark svg { width: 38px; height: 38px; }
+.ord-mark path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: ord-draw .8s .25s var(--ease) forwards; }
+.ord-mark.is-wa { background: #fff; color: var(--navy-900); box-shadow: 0 0 0 1px var(--hair), var(--shadow-2); }
+.ord-mark.is-wa path { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+@keyframes ord-draw { to { stroke-dashoffset: 0; } }
+.ord-head h1 { margin: 0 0 12px; }
+.ord-head .lede { margin: 0 auto; }
+.ord-id { display: inline-flex; gap: 10px; align-items: center; margin-top: 22px; padding: 10px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--hair); font-size: 14.5px; }
+.ord-id b { font-family: var(--font-mono); font-weight: 600; letter-spacing: .02em; }
+.ord-banner { margin: 26px auto 0; max-width: 560px; padding: 12px 16px; border-radius: 14px; background: #fff7e3; border: 1px solid #f1d891; color: #694a00; font-size: 14px; text-align: center; }
+.ord-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+.ord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 56px; }
+.ord-card { background: #fff; border: 1px solid var(--hair); border-radius: var(--r-lg); padding: 24px; box-shadow: var(--shadow-1); }
+.ord-card h2 { font-size: 18px; letter-spacing: -0.02em; margin-bottom: 14px; }
+.ord-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ord-steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; font-size: 14.5px; color: var(--ink-3); }
+.ord-steps li b { color: var(--ink); display: block; font-size: 15px; }
+.ord-steps .n { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--ice-100); color: var(--navy-800); font-weight: 700; font-size: 13px; }
+.ord-lines .line { grid-template-columns: 56px 1fr auto; padding: 12px 0; }
+.ord-lines .line-thumb { width: 56px; height: 66px; }
+@media (max-width: 760px) { .ord-grid { grid-template-columns: 1fr; } }

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Label studio — Design custom vial labels · Northline</title>
+  <meta name="description" content="Design custom research-vial labels with your logo and colours, see them on a 3D vial, and order labelled vials — 50¢ a label, applied free, no minimums.">
+  <meta name="theme-color" content="#020a19">
+  <link rel="icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:title" content="Label studio — Northline">
+  <meta property="og:description" content="Your logo on every vial. Design it in minutes — 50¢ a label, applied free.">
+  <meta property="og:image" content="https://northlinesupplies.com/og-image.png">
+  <script type="module" src="/src/js/pages/studio.js"></script>
+</head>
+<body data-page="studio" data-header-theme="dark" data-header-solid class="is-dark-page">
+  <!-- @include header -->
+
+  <main id="main" class="studio" data-theme="dark">
+    <div class="studio-stage">
+      <div class="studio-stage-inner">
+        <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+        <canvas class="studio-canvas" role="img" aria-label="Your label on a 3D vial. Drag to turn it."></canvas>
+        <div class="flat-view" aria-hidden="true"><canvas class="flat-canvas"></canvas></div>
+        <div class="stage-top">
+          <div class="segmented" data-view role="group" aria-label="Preview">
+            <span class="thumb"></span>
+            <button type="button" data-v="3d" aria-pressed="true">3D vial</button>
+            <button type="button" data-v="flat" aria-pressed="false">Flat label</button>
+          </div>
+          <button class="btn btn--glass btn--sm" type="button" data-download>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 16h12"/></svg>
+            PNG
+          </button>
+        </div>
+        <div class="stage-bottom">
+          <div class="preview-chips" data-preview-chips></div>
+          <span class="vial-note" data-vial-note>3 mL vial · drag to turn</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="studio-panel light">
+      <header class="panel-head">
+        <p class="eyebrow">Label studio</p>
+        <h1 class="display-s">Design your label</h1>
+        <p class="muted">One design gives every product you choose its own label. We email you a print proof — nothing prints until you approve it.</p>
+      </header>
+
+      <section class="panel-card" id="s-brand" aria-labelledby="h-brand">
+        <div class="pc-head"><span class="pc-n">1</span><h2 class="title" id="h-brand">Your brand</h2></div>
+        <label class="dropzone dropzone--sm" data-drop>
+          <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-file>
+          <span class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+          <span class="dz-text"><strong data-drop-title>Upload your logo</strong><span>PNG, SVG or JPG · or drop it here</span></span>
+        </label>
+        <div class="logo-row" data-logo-row hidden>
+          <div class="logo-thumb"><canvas data-logo-thumb width="160" height="160"></canvas></div>
+          <div class="logo-controls">
+            <div class="field">
+              <label class="label" for="f-scale">Logo size</label>
+              <input class="range range--light" id="f-scale" type="range" min="0.5" max="1.45" step="0.01" value="1" data-scale>
+            </div>
+            <div class="logo-actions">
+              <label class="check" data-white-wrap>
+                <input type="checkbox" data-white checked>
+                <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                <span>Remove white background</span>
+              </label>
+              <button class="link-btn" type="button" data-logo-remove>Remove logo</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="f-brand">Brand or clinic name</label>
+            <input class="input" id="f-brand" data-f="brand" maxlength="36" autocomplete="organization">
+          </div>
+          <div class="field">
+            <label for="f-tagline">Tagline <span class="opt">optional</span></label>
+            <input class="input" id="f-tagline" data-f="tagline" maxlength="40" placeholder="e.g. Research division">
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card" id="s-style" aria-labelledby="h-style">
+        <div class="pc-head"><span class="pc-n">2</span><h2 class="title" id="h-style">Label style</h2></div>
+        <div class="templates" data-templates role="group" aria-label="Label layout"></div>
+        <div class="field">
+          <span class="label">Colour</span>
+          <div class="swatches" data-swatches role="group" aria-label="Palette"></div>
+          <div class="custom-colors">
+            <label><input type="color" data-color="primary" aria-label="Primary colour"> Primary</label>
+            <label><input type="color" data-color="accent" aria-label="Accent colour"> Accent</label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Typeface</span>
+          <div class="segmented segmented--3" data-font role="group" aria-label="Typeface">
+            <span class="thumb"></span>
+            <button type="button" data-font-id="sans" aria-pressed="true">Modern</button>
+            <button type="button" data-font-id="serif" aria-pressed="false">Classic</button>
+            <button type="button" data-font-id="mono" aria-pressed="false">Technical</button>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="f-left">Left side</label>
+            <select class="select" id="f-left" data-f="left">
+              <option value="lot">Lot, date &amp; expiry lines</option>
+              <option value="qr">QR code</option>
+              <option value="none">Leave empty</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-right">Right side</label>
+            <select class="select" id="f-right" data-f="right">
+              <option value="reconstitution">Reconstitution boxes</option>
+              <option value="notes">Notes lines</option>
+              <option value="none">Leave empty</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" data-qr-field hidden>
+          <label for="f-qr">QR code links to</label>
+          <input class="input" id="f-qr" data-f="qrUrl" inputmode="url" placeholder="https://yourclinic.com">
+        </div>
+        <p class="tiny muted ruo-note">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>
+          Every label carries “For research use only · Not for human consumption”.
+        </p>
+      </section>
+
+      <section class="panel-card" id="s-products" aria-labelledby="h-products">
+        <div class="pc-head"><span class="pc-n">3</span><h2 class="title" id="h-products">Products &amp; quantities</h2></div>
+        <p class="muted small">Pick the products to label and how many kits of each. One label per vial, ten per kit, applied free — no minimums. Every label on your order shares one price, from 50¢ down to 10¢ as they add up.</p>
+        <label class="search search--block">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg>
+          <span class="visually-hidden">Filter products</span>
+          <input type="search" placeholder="Find a product" data-pick-search autocomplete="off">
+        </label>
+        <div class="pick" data-pick></div>
+        <div class="designs" data-designs></div>
+      </section>
+
+      <section class="panel-card summary-card" id="s-review" aria-labelledby="h-review">
+        <div class="pc-head"><span class="pc-n">4</span><h2 class="title" id="h-review">Review</h2></div>
+        <div data-summary></div>
+        <button class="btn btn--navy btn--lg btn--block" type="button" data-add disabled>Add label run to cart</button>
+        <p class="tiny muted" style="margin:14px 0 0">After checkout we email you a print proof of every label. Nothing is printed until you approve it. Shipping (<span data-ship>$15</span> flat) is added at checkout.</p>
+      </section>
+    </div>
+  </main>
+
+  <div class="studio-bar" data-bar>
+    <div><small>Label run</small><strong data-bar-total>$0</strong></div>
+    <button class="btn btn--navy" type="button" data-bar-add disabled>Add to cart</button>
+  </div>
+
+  <!-- @include footer -->
+</body>
+</html>

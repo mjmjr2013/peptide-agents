@@ -1,0 +1,566 @@
+{
+  "_generated": "by tools/build_site_catalog.py from core/price_sheets.py — do not edit by hand",
+  "currency": "USD",
+  "warehouse": "us",
+  "kitVials": 10,
+  "shipping": {
+    "flatUsd": 15.0,
+    "whatsappFlatUsd": 30.0,
+    "service": "Overnight"
+  },
+  "labelRates": {
+    "basis": "order",
+    "labelsPerKit": 10,
+    "tiers": [
+      {
+        "min": 1,
+        "max": 500,
+        "rate": 0.5
+      },
+      {
+        "min": 501,
+        "max": 1000,
+        "rate": 0.4
+      },
+      {
+        "min": 1001,
+        "max": 2000,
+        "rate": 0.3
+      },
+      {
+        "min": 2001,
+        "max": 5000,
+        "rate": 0.2
+      },
+      {
+        "min": 5001,
+        "max": null,
+        "rate": 0.1
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": "metabolic",
+      "name": "Metabolic"
+    },
+    {
+      "id": "support",
+      "name": "Support"
+    },
+    {
+      "id": "wellness",
+      "name": "Wellness"
+    },
+    {
+      "id": "cognitive",
+      "name": "Cognitive"
+    },
+    {
+      "id": "supplies",
+      "name": "Supplies"
+    }
+  ],
+  "products": [
+    {
+      "id": "glp-3-rt",
+      "name": "GLP-3 RT",
+      "aka": [
+        "Retatrutide",
+        "Reta"
+      ],
+      "category": "metabolic",
+      "descriptor": "Triple GIP / GLP-1 / GCG receptor agonist",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "RT10",
+          "strength": "10 mg",
+          "vialPrice": 50.0,
+          "kitPrice": 250.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/RT10.png"
+        },
+        {
+          "sku": "RT20",
+          "strength": "20 mg",
+          "vialPrice": 75.0,
+          "kitPrice": 375.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/RT20.png"
+        },
+        {
+          "sku": "RT30",
+          "strength": "30 mg",
+          "vialPrice": 100.0,
+          "kitPrice": 500.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/RT30.png"
+        },
+        {
+          "sku": "RT60",
+          "strength": "60 mg",
+          "vialPrice": 150.0,
+          "kitPrice": 750.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/RT60.png"
+        }
+      ]
+    },
+    {
+      "id": "tirzepatide",
+      "name": "Tirzepatide",
+      "aka": [
+        "Tirz"
+      ],
+      "category": "metabolic",
+      "descriptor": "Dual GIP / GLP-1 receptor agonist",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "TR10",
+          "strength": "10 mg",
+          "vialPrice": 36.0,
+          "kitPrice": 180.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/TR10.png"
+        },
+        {
+          "sku": "TR20",
+          "strength": "20 mg",
+          "vialPrice": 45.0,
+          "kitPrice": 225.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/TR20.png"
+        },
+        {
+          "sku": "TR30",
+          "strength": "30 mg",
+          "vialPrice": 55.0,
+          "kitPrice": 275.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/TR30.png"
+        }
+      ]
+    },
+    {
+      "id": "semaglutide",
+      "name": "Semaglutide",
+      "aka": [
+        "Sema"
+      ],
+      "category": "metabolic",
+      "descriptor": "GLP-1 receptor agonist",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "SM10",
+          "strength": "10 mg",
+          "vialPrice": 30.0,
+          "kitPrice": 150.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/SM10.png"
+        },
+        {
+          "sku": "SM20",
+          "strength": "20 mg",
+          "vialPrice": 50.0,
+          "kitPrice": 250.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/SM20.png"
+        },
+        {
+          "sku": "SM30",
+          "strength": "30 mg",
+          "vialPrice": 60.0,
+          "kitPrice": 300.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/SM30.png"
+        }
+      ]
+    },
+    {
+      "id": "tesamorelin",
+      "name": "Tesamorelin",
+      "aka": [],
+      "category": "support",
+      "descriptor": "GHRH analog · trans-3-hexenoyl-GRF (1-44)",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "TSM10",
+          "strength": "10 mg",
+          "vialPrice": 55.0,
+          "kitPrice": 275.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/TSM10.png"
+        }
+      ]
+    },
+    {
+      "id": "cjc-ipamorelin",
+      "name": "CJC-1295 + Ipamorelin",
+      "aka": [
+        "CJC-1295",
+        "Ipamorelin",
+        "CJC Ipa"
+      ],
+      "category": "support",
+      "descriptor": "GHRH analog + GHRP blend · no DAC",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "CP10",
+          "strength": "10 mg",
+          "vialPrice": 65.0,
+          "kitPrice": 325.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/CP10.png"
+        }
+      ]
+    },
+    {
+      "id": "wolverine",
+      "name": "Wolverine",
+      "aka": [
+        "BPC-157 + TB-500",
+        "BPC TB blend"
+      ],
+      "category": "wellness",
+      "descriptor": "BPC-157 + TB-500 blend",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "BB10",
+          "strength": "10 mg",
+          "vialPrice": 55.0,
+          "kitPrice": 275.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/BB10.png"
+        },
+        {
+          "sku": "BB20",
+          "strength": "20 mg",
+          "vialPrice": 80.0,
+          "kitPrice": 400.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/BB20.png"
+        }
+      ]
+    },
+    {
+      "id": "bpc-157",
+      "name": "BPC-157",
+      "aka": [
+        "BPC"
+      ],
+      "category": "wellness",
+      "descriptor": "Pentadecapeptide · 15 amino acids",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "BC10",
+          "strength": "10 mg",
+          "vialPrice": 45.0,
+          "kitPrice": 225.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/BC10.png"
+        }
+      ]
+    },
+    {
+      "id": "tb-500",
+      "name": "TB-500",
+      "aka": [
+        "Thymosin beta-4",
+        "TB500"
+      ],
+      "category": "wellness",
+      "descriptor": "Thymosin β4 fragment",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "BT10",
+          "strength": "10 mg",
+          "vialPrice": 50.0,
+          "kitPrice": 250.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/BT10.png"
+        }
+      ]
+    },
+    {
+      "id": "ghk-cu",
+      "name": "GHK-Cu",
+      "aka": [
+        "Copper peptide"
+      ],
+      "category": "wellness",
+      "descriptor": "Gly-His-Lys · Cu²⁺ complex",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "CU50",
+          "strength": "50 mg",
+          "vialPrice": 35.0,
+          "kitPrice": 175.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/CU50.png"
+        },
+        {
+          "sku": "CU100",
+          "strength": "100 mg",
+          "vialPrice": 50.0,
+          "kitPrice": 250.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/CU100.png"
+        }
+      ]
+    },
+    {
+      "id": "glow-70",
+      "name": "GLOW 70",
+      "aka": [
+        "Glow"
+      ],
+      "category": "wellness",
+      "descriptor": "BPC-157 + TB-500 + GHK-Cu blend",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "GLOW70",
+          "strength": "70 mg",
+          "vialPrice": 70.0,
+          "kitPrice": 350.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/GLOW70.png"
+        }
+      ]
+    },
+    {
+      "id": "klow-80",
+      "name": "KLOW 80",
+      "aka": [
+        "Klow"
+      ],
+      "category": "wellness",
+      "descriptor": "BPC-157 + TB-500 + GHK-Cu + KPV blend",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "KLOW",
+          "strength": "80 mg",
+          "vialPrice": 80.0,
+          "kitPrice": 400.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/KLOW.png"
+        }
+      ]
+    },
+    {
+      "id": "kpv",
+      "name": "KPV",
+      "aka": [
+        "Lys-Pro-Val"
+      ],
+      "category": "wellness",
+      "descriptor": "α-MSH C-terminal tripeptide · Lys-Pro-Val",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "KPV10",
+          "strength": "10 mg",
+          "vialPrice": 45.0,
+          "kitPrice": 225.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/KPV10.png"
+        }
+      ]
+    },
+    {
+      "id": "pt-141",
+      "name": "PT-141",
+      "aka": [
+        "Bremelanotide"
+      ],
+      "category": "wellness",
+      "descriptor": "Bremelanotide · melanocortin receptor agonist",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "P41",
+          "strength": "10 mg",
+          "vialPrice": 40.0,
+          "kitPrice": 200.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/P41.png"
+        }
+      ]
+    },
+    {
+      "id": "melanotan-ii",
+      "name": "Melanotan II",
+      "aka": [
+        "MT-2",
+        "MT2"
+      ],
+      "category": "wellness",
+      "descriptor": "Cyclic α-MSH analog",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "ML10",
+          "strength": "10 mg",
+          "vialPrice": 35.0,
+          "kitPrice": 175.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/ML10.png"
+        }
+      ]
+    },
+    {
+      "id": "mots-c",
+      "name": "MOTS-c",
+      "aka": [
+        "MOTSc"
+      ],
+      "category": "cognitive",
+      "descriptor": "Mitochondrial-derived peptide · MRWQEMGYIFYPRKLR",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "MS10",
+          "strength": "10 mg",
+          "vialPrice": 40.0,
+          "kitPrice": 200.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/MS10.png"
+        },
+        {
+          "sku": "MS40",
+          "strength": "40 mg",
+          "vialPrice": 100.0,
+          "kitPrice": 500.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/MS40.png"
+        }
+      ]
+    },
+    {
+      "id": "nad",
+      "name": "NAD⁺",
+      "aka": [
+        "NAD",
+        "NAD+"
+      ],
+      "category": "cognitive",
+      "descriptor": "Nicotinamide adenine dinucleotide",
+      "featured": true,
+      "variants": [
+        {
+          "sku": "NJ500",
+          "strength": "500 mg",
+          "vialPrice": 45.0,
+          "kitPrice": 225.0,
+          "vialMl": 10,
+          "form": "lyophilized",
+          "label": "/labels/NJ500.png"
+        },
+        {
+          "sku": "NJ1000",
+          "strength": "1000 mg",
+          "vialPrice": 75.0,
+          "kitPrice": 375.0,
+          "vialMl": 10,
+          "form": "lyophilized",
+          "label": "/labels/NJ1000.png"
+        }
+      ]
+    },
+    {
+      "id": "semax",
+      "name": "Semax",
+      "aka": [],
+      "category": "cognitive",
+      "descriptor": "Heptapeptide · MEHFPGP",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "XA10",
+          "strength": "10 mg",
+          "vialPrice": 40.0,
+          "kitPrice": 200.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/XA10.png"
+        }
+      ]
+    },
+    {
+      "id": "selank",
+      "name": "Selank",
+      "aka": [],
+      "category": "cognitive",
+      "descriptor": "Heptapeptide · TKPRPGP",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "SK10",
+          "strength": "10 mg",
+          "vialPrice": 40.0,
+          "kitPrice": 200.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/SK10.png"
+        }
+      ]
+    },
+    {
+      "id": "bac-water",
+      "name": "Bacteriostatic Water",
+      "aka": [
+        "Bac water",
+        "BAC"
+      ],
+      "category": "supplies",
+      "descriptor": "0.9% benzyl alcohol · meets USP",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "BAC10",
+          "strength": "10 mL",
+          "vialPrice": 10.0,
+          "kitPrice": 50.0,
+          "vialMl": 10,
+          "form": "liquid",
+          "label": "/labels/BAC10.png"
+        }
+      ]
+    }
+  ]
+}

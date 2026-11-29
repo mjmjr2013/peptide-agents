@@ -2796,3 +2796,53 @@ Not done, by decision: nothing signs on Ethereum. If Jordan later wants (A), the
 are `eth-account` for signing, DLN `create-tx` with the recipient/authority params (it
 returns `tx: {to, data, value}`), and USDT's approve-to-zero-first quirk — and the key
 would make `0xD1A3…` spendable by this host on every EVM chain.
+
+## 40. Website redesign, card-checkout front end, new label card for Lily too (2026-11-29) — branch `website/redesign`, NOT merged, NOT deployed
+
+**Where it lives.** Worktree `.claude/worktrees/website-redesign`, branch `website/redesign`, cut
+from `1989fb7`. Built there, not in the main checkout, because `deploy_restart.sh` (§39) refuses
+to run unless `main` is exactly `1989fb7` and `HANDOFF.md` matches its hash — so this section was
+appended on the branch after §35. **Merge only after the restart deploy has landed**; when you
+do, keep §36–§39 and this section (it is an end-of-file append on both sides) and move the
+header pointer here.
+
+**The site** (`website/`, see `website/README.md`): Vite multi-page build — landing page with a
+3D vial scroll story, label studio (logo upload → label → 3D vial → products → cart), US-stock
+shop (the 30 `US_ROWS` SKUs), cart, checkout, confirmation. `npm run build` writes
+`website/public/`, which is what Cloudflare serves and what `deploy_restart.sh` publishes, so
+commit `public/` with the source when going live. `/coa/` is untouched (it is the QR target on
+every vial). Every price comes from core via `tools/build_site_catalog.py` →
+`website/src/data/catalog.json`; `tests/test_site_catalog.py` fails when it is stale, when a
+US SKU has no site copy, or when page copy carries a shipping amount that disagrees with core.
+
+**Card payments.** SeamlessChex cards run on an NMI-platform gateway: Collect.js inline fields
+on the page, `payment_token` to our server, `api/transact.php` sale server-side. The page side
+is built (`website/src/js/lib/payments.js`); modes `off` (production default — card shows
+"coming soon", checkout hands the order to WhatsApp), `demo` (simulated, refuses to run on
+northlinesupplies.com), `live` (needs the public tokenization key + `VITE_API_BASE`). **The
+server endpoint `POST /api/web/orders` does not exist yet** — its contract is in
+`website/README.md`. A session to build it failed to start for lack of disk space (~5.4 GB
+needed).
+
+**Shipping (Jordan, 2026-11-29): $15 flat on the website, WhatsApp unchanged.**
+`core/shipping.WEB_US_FLAT_USD = 15` is read only by the site and the (future) web endpoint;
+Lily still quotes `US_FLAT_USD = 30`. A site order paid in crypto goes to Lily, so the site shows
+it at $30, and while card checkout is off (WhatsApp is the only way to pay) the site shows $30.
+
+**Label card replaced for BOTH channels (Jordan, 2026-11-29).** `core/white_label.py`:
+labels only with peptides bought from us, one per vial (10 per kit), applied free, **no
+minimum**, no per-design pricing, ONE rate for every label on the order by its TOTAL label count
+— 1–500 $0.50, 501–1,000 $0.40, 1,001–2,000 $0.30, 2,001–5,000 $0.20, 5,001+ $0.10 — and no
+reprint discount. Daniel's 2026-08-17 card is kept as `CARD_2026_08_17`;
+`tests/test_white_label.py` pins both and checks Lily's order prompt carries the new table.
+Lily's `white_label_section` now asks for kits per product (not stickers per design) and says
+labels are never sold on their own. **Lily only quotes this after a Railway deploy.**
+- `FACTORY_MIN_PER_DESIGN = 100` still sizes the factory email ("minimum 100 stickers per
+  design" — its print run). Customers are no longer charged for it. If the factory can print
+  smaller runs, lower it.
+- DIEGO26 is untouched: a deal's `white_label_fee` is fixed by the deal, not by the card.
+
+**Still open:** Shipping and Refunds pages are drafts (the 7-day damage window and "label runs
+not refundable after proof approval" are guesses); no label-run turnaround is promised;
+`/coa/` still has the old design; the GitHub token embedded in the `origin` URL should be
+rotated.

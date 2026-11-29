@@ -60,7 +60,7 @@ DEALS: dict[str, dict] = {
         "label": "Verix price match — Diego group",
         "items": _DIEGO26_ITEMS,
         "items_total": 2893.64,     # 2193.50 original + 700.14 added 08-19
-        "white_label_fee": 400.00,  # vs $840 table rate for 21 designs; Daniel-approved
+        "white_label_fee": 400.00,  # vs $840 at the 2026-08-17 table rate for 21 designs; Daniel-approved
         "shipping": 100.00,         # fixed quote — do NOT recompute via shipping rules
         "requires_artwork": True,   # white label included → collect label art before payment
         "one_time": True,           # burns once an order carrying it is paid

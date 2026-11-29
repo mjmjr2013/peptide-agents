@@ -1,0 +1,32 @@
+// WhatsApp hand-off — the existing crypto ordering flow with Lily. The website
+// pre-fills the message with the cart so the buyer does not have to type it.
+import { SITE } from './config.js';
+import { money, cents, displayName, KIT_VIALS } from './catalog.js';
+
+export function waLink(text = "Hi — I'd like to ask about a compound.") {
+  return `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
+}
+
+export function orderMessage(snap, contact = {}) {
+  const rows = [];
+  for (const l of snap.lines) {
+    if (l.type === 'product') {
+      const unit = l.unit === 'kit' ? `kit of ${KIT_VIALS}` : 'single vial';
+      rows.push(`• ${displayName(l.sku)} — ${unit} × ${l.qty} — ${money(l.price.total)}`);
+    } else {
+      rows.push(`• Custom label run "${l.brand}" — ${money(l.price.total)} (${l.price.labels} labels at ${cents(snap.labelRate)} each = ${money(l.price.labelFee)}, applied free)`);
+      for (const d of l.designs) rows.push(`    – ${displayName(d.sku)} × ${d.kits} kit${d.kits > 1 ? 's' : ''} (${d.kits * KIT_VIALS} labelled vials)`);
+    }
+  }
+  const lines = [
+    "Hi! I'd like to order from the US warehouse and pay with crypto:",
+    '',
+    ...rows,
+    '',
+    `Subtotal ${money(snap.subtotal)} · Shipping ${money(snap.shipping)} (overnight) · Total ${money(snap.total)}`,
+  ];
+  if (snap.hasLabelRun) lines.push('', "I designed my label on the website — I'll send my logo here.");
+  const who = [contact.name, contact.email].filter(Boolean).join(' · ');
+  if (who) lines.push('', who);
+  return lines.join('\n');
+}

@@ -136,15 +136,19 @@ def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = Fals
     # it fits, but she has ZERO discount authority on these rates and never states a
     # total herself: the system calculates and sends the figure (same rule as payment
     # instructions). Below-table deals reach her as a pre-approved promo code instead.
+    # Rate card: core/white_label.py (Jordan, 2026-11-29 — per label by the order's total,
+    # no minimum, applied free, only on vials they buy from us).
     white_label_section = (
         _white_label_table() + "\n"
-        "- Mention white labelling when it genuinely fits — a bulk buyer, a reseller, someone\n"
-        "  ordering many kits, or anyone asking about branding, their own label, or private\n"
+        "- Mention white labelling when it genuinely fits — a clinic, a reseller, someone\n"
+        "  ordering several kits, or anyone asking about branding, their own label, or private\n"
         "  label. Do NOT raise it in your greeting and do NOT push it on small personal orders.\n"
+        "- Labels are only for peptides they order from us — we do not sell labels on their own.\n"
         "- If they want it, find out which products and strengths they want branded and how\n"
-        "  many stickers per design, then say you will get their exact quote — do NOT invent a\n"
-        "  total, and NEVER offer a discount on these rates.\n"
-        "- Their products ship with their branding already applied to the vials.\n"
+        "  many kits of each (one label per vial, ten per kit), then say you will get their exact\n"
+        "  quote — do NOT invent a total, and NEVER offer a discount on these rates.\n"
+        "- Their products ship with their branding already applied to the vials, at no extra\n"
+        "  charge for applying them.\n"
         "- If a customer gives you a discount code, just acknowledge it warmly — the system\n"
         "  recognises the code and takes over the order itself.\n\n"
     )
@@ -1397,7 +1401,7 @@ def notify_factory_for_order(order_id: str) -> bool:
     a failure leaves the job retryable rather than silently lost."""
     from core import deals as _deals
     from core import factory as _factory
-    from core.white_label import MIN_PER_VARIATION
+    from core.white_label import FACTORY_MIN_PER_DESIGN
     try:
         rec = airtable.get_order(order_id)
     except Exception as e:
@@ -1434,7 +1438,7 @@ def notify_factory_for_order(order_id: str) -> bool:
         note = ("NOTE: only the products listed above are customer-branded. The "
                 "remaining vials on this order ship under our own Northline label and "
                 "are handled separately — do not print customer artwork for them.")
-    ok = _factory.send_label_job(ref, designs, artwork, MIN_PER_VARIATION, note)
+    ok = _factory.send_label_job(ref, designs, artwork, FACTORY_MIN_PER_DESIGN, note)
     if ok:
         try:
             airtable.orders.update(order_id, {"factory_notified": True})

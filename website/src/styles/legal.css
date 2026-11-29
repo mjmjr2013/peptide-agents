@@ -1,0 +1,15 @@
+.legal-hero { padding: calc(var(--header-h) + clamp(56px, 8vw, 110px)) 0 40px; }
+.legal-hero h1 { margin: 16px 0 14px; }
+.legal-hero .muted { font-size: 15px; }
+.prose { padding-bottom: clamp(80px, 10vw, 140px); font-size: 17px; line-height: 1.7; color: var(--ink-2); }
+.prose h2 { font-size: 22px; letter-spacing: -0.02em; margin: 44px 0 12px; color: var(--ink); }
+.prose p, .prose ul { margin: 0 0 16px; max-width: 68ch; }
+.prose ul { padding-left: 1.2em; }
+.prose li { margin: 6px 0; }
+.prose a { color: var(--steel-600); text-decoration: underline; text-underline-offset: 3px; }
+.prose .card { padding: 22px 24px; margin: 32px 0; }
+.draft-note { display: none; margin: 0 0 28px; padding: 12px 16px; border-radius: 14px; background: #fff6e0; color: #6b4b00; font-size: 14px; border: 1px solid #f0d58a; }
+.is-dev .draft-note { display: block; }
+.notfound { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 120px var(--gutter); position: relative; overflow: hidden; }
+.notfound h1 { margin: 18px 0 16px; }
+.notfound .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 34px; }

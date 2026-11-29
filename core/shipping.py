@@ -237,6 +237,14 @@ FREE_OVER_USD = 1000
 
 US_FLAT_USD = 30
 
+# Website card checkout (northlinesupplies.com), US stock: $15 flat (Jordan,
+# 2026-11-29). WEBSITE ONLY — nothing in the agent reads this, so Lily keeps
+# quoting US_FLAT_USD on WhatsApp, and a website order handed to WhatsApp to pay
+# in crypto is shown at US_FLAT_USD too, so the site never promises a price the
+# agent will not charge. Read by tools/build_site_catalog.py and the web order
+# endpoint; tests/test_site_catalog.py pins the site to it.
+WEB_US_FLAT_USD = 15
+
 
 def shipping_quote(shipping: str, product_subtotal: float,
                    items: list[dict] | None = None,

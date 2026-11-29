@@ -1,0 +1,58 @@
+<a class="visually-hidden" href="#main">Skip to content</a>
+<header class="site-header" data-header>
+  <div class="container">
+    <a class="brand" href="/" aria-label="Northline Group — home">
+      <img class="brand-mark-white" src="/img/mark-white.png" alt="" width="57" height="26">
+      <img class="brand-mark-navy" src="/img/mark-navy.png" alt="" width="57" height="26">
+      <span>Northline</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/studio/" data-nav="studio">Custom labels</a>
+      <a href="/shop/" data-nav="shop">Shop</a>
+      <a href="/coa/">Lab results</a>
+      <a href="/#ordering" data-nav="ordering">Ordering</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn cart-btn" type="button" data-cart-open aria-label="Open cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9L5 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+        <span class="cart-count" data-cart-count aria-hidden="true">0</span>
+      </button>
+      <a class="btn btn--sm header-cta" href="/studio/">Design your label</a>
+      <button class="icon-btn menu-btn" type="button" data-menu-open aria-label="Open menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-menu" data-menu aria-hidden="true">
+  <button class="icon-btn close" type="button" data-menu-close aria-label="Close menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <nav aria-label="Mobile">
+    <a href="/">Home</a>
+    <a href="/studio/">Custom labels</a>
+    <a href="/shop/">Shop US stock</a>
+    <a href="/coa/">Lab results</a>
+    <a href="/#ordering">Ordering</a>
+  </nav>
+  <div class="foot">
+    <a class="btn btn--white btn--block" href="/studio/">Design your label</a>
+    <a class="btn btn--glass btn--block" data-wa href="#">Message us on WhatsApp</a>
+  </div>
+</div>
+
+<div class="scrim" data-scrim></div>
+
+<aside class="drawer" id="cart" data-cart aria-label="Your cart" aria-hidden="true" tabindex="-1">
+  <div class="drawer-head">
+    <h2>Your cart</h2>
+    <button class="icon-btn" type="button" data-cart-close aria-label="Close cart">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" data-cart-lines></div>
+  <div class="drawer-foot" data-cart-foot></div>
+</aside>
+
+<div class="toast" data-toast role="status" aria-live="polite"></div>

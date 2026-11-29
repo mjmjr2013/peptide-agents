@@ -1,35 +1,317 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" class="no-js">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Northline Group LLC — Northline Supplies</title>
-<meta name="description" content="Northline Group LLC, operating as Northline Supplies, is a research supply company providing high-quality compounds to licensed research institutions and professionals.">
-<style>
-  body { font-family: Arial, sans-serif; max-width: 800px; margin: 80px auto; padding: 0 20px; color: #333; }
-  h1 { font-size: 2em; margin-bottom: 4px; }
-  .sub { font-size: 1em; color: #777; margin-top: 0; margin-bottom: 30px; }
-  p { font-size: 1.1em; line-height: 1.6; color: #555; }
-  a { color: #333; }
-  nav { margin-top: 40px; font-size: 0.95em; }
-  nav a { margin-right: 18px; }
-  footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 0.85em; color: #999; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Northline — Your brand on every vial · Custom-labeled research vials</title>
+  <meta name="description" content="Design a custom vial label in minutes and we apply it free to every kit you order — 50¢ a label, less in volume, no minimums. Plus 30 research compounds in US stock, shipped overnight. Research use only.">
+  <meta name="theme-color" content="#020a19">
+  <link rel="icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Northline Group">
+  <meta property="og:title" content="Northline — Your brand on every vial">
+  <meta property="og:description" content="Custom-labeled research vials — 50¢ a label, applied free, no minimums. Plus US-stock research compounds, shipped overnight.">
+  <meta property="og:url" content="https://northlinesupplies.com/">
+  <meta property="og:image" content="https://northlinesupplies.com/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/img/label-northline.jpg" as="image">
+  <script type="module" src="/src/js/pages/home.js"></script>
 </head>
-<body>
-  <h1>Northline Group LLC</h1>
-  <p class="sub">operating as Northline Supplies</p>
-  <p>Northline Group LLC, operating as Northline Supplies, is a research supply company providing high-quality compounds to licensed research institutions and professionals.</p>
-  <p>All products are sold strictly for research use only. Products are not for human or animal consumption, and are not intended to diagnose, treat, cure, or prevent any disease.</p>
-  <p>Contact: <a href="mailto:jordan@northlinesupplies.com">jordan@northlinesupplies.com</a></p>
-  <nav>
-    <a href="/privacy.html">Privacy Policy</a>
-    <a href="/terms.html">Terms of Service</a>
-  </nav>
-  <footer>
-    <p>Northline Supplies is a trade name of <strong>Northline Group LLC</strong>.<br>
-    Registered business address: 233 N Heathermoor Ln, Kaysville, UT 84037<br>
-    &copy; 2026 Northline Group LLC. All rights reserved.</p>
-  </footer>
+<body data-page="home" data-header-theme="dark" class="is-dark-page">
+  <!-- @include header -->
+
+  <main id="main">
+    <!-- ═══ Hero + scroll story: one sticky WebGL vial under four screens of copy ═══ -->
+    <section class="stage dark" id="stage" data-theme="dark">
+      <div class="stage-sticky grain">
+        <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="stage-halo" aria-hidden="true"></div>
+        <canvas class="stage-canvas" role="img" aria-label="A glass research vial wearing a custom label, turning slowly"></canvas>
+        <div class="stage-fallback" aria-hidden="true">
+          <div class="fallback-vial"><img src="/img/label-northline.jpg" alt=""></div>
+        </div>
+
+        <div class="float-chip glass chip-a" aria-hidden="true">
+          <span class="dot"></span>
+          <div><strong>Your logo</strong><small>auto-trimmed &amp; colour-matched</small></div>
+        </div>
+        <div class="float-chip glass chip-b" aria-hidden="true">
+          <div class="chip-price"><span>50¢</span><small>per label · applied free</small></div>
+        </div>
+        <div class="float-chip glass chip-c" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>
+          <div><strong>HPLC + MS</strong><small>report on every vial</small></div>
+        </div>
+
+        <div class="logo-card glass" aria-hidden="true">
+          <canvas class="logo-card-art" width="200" height="200"></canvas>
+          <div class="logo-card-meta"><strong>meridian-logo.svg</strong><small>Background removed · #0F5E63</small></div>
+        </div>
+
+        <div class="story-progress" aria-hidden="true">
+          <span data-dot="0"></span><span data-dot="1"></span><span data-dot="2"></span>
+        </div>
+      </div>
+
+      <div class="stage-track">
+        <div class="hero">
+          <div class="container container--wide">
+            <div class="hero-copy">
+              <p class="eyebrow">Custom-labeled research vials</p>
+              <h1 class="display-xl hero-title" data-split="now">Your brand.<br>On <span class="serif">every</span> vial.</h1>
+              <p class="lede hero-lede">Design a label in minutes and we'll put it on every vial you order — 50¢ a label, applied free, no minimums. Need the peptides too? Shop US stock that ships overnight.</p>
+              <div class="hero-ctas">
+                <a class="btn btn--white btn--lg" href="/studio/">Design your label <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+                <a class="btn btn--glass btn--lg" href="/shop/">Shop US stock</a>
+              </div>
+              <ul class="hero-proof">
+                <li>HPLC + MS tested</li>
+                <li>QR to the report on every vial</li>
+                <li>Overnight from US stock</li>
+              </ul>
+            </div>
+          </div>
+          <a class="hero-scroll" href="#how" aria-label="Scroll to see how custom labels work"><span></span></a>
+        </div>
+
+        <div class="story" id="how">
+          <article class="story-step" data-step="0">
+            <div class="container container--wide">
+              <div class="story-copy">
+                <span class="story-num mono">01 / 03</span>
+                <h2 class="display-m">Drop in your logo.</h2>
+                <p class="lede">PNG, SVG or JPG. White backgrounds come off automatically, and your brand colours are pulled straight from the file.</p>
+              </div>
+            </div>
+          </article>
+          <article class="story-step" data-step="1">
+            <div class="container container--wide">
+              <div class="story-copy">
+                <span class="story-num mono">02 / 03</span>
+                <h2 class="display-m">Make it unmistakably yours.</h2>
+                <p class="lede">Three label systems, your palette, your type. One design gives every product and strength its own matching label.</p>
+              </div>
+            </div>
+          </article>
+          <article class="story-step" data-step="2">
+            <div class="container container--wide">
+              <div class="story-copy">
+                <span class="story-num mono">03 / 03</span>
+                <h2 class="display-m">We print, apply and ship.</h2>
+                <p class="lede">Approve a proof and your vials arrive labelled — no print shop, no peeling and sticking, no minimums.</p>
+                <a class="btn btn--white" href="/studio/">Start a design <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Label pricing ═══ -->
+    <section class="section pricing dark" id="pricing" data-theme="dark">
+      <div class="container">
+        <div class="pricing-top">
+          <div class="price-big reveal" aria-label="50 cents">
+            <span class="gradient-text">50</span><span class="cents gradient-text">¢</span>
+          </div>
+          <div class="pricing-copy">
+            <p class="eyebrow">Label pricing</p>
+            <h2 class="display-m" data-split>per label. <span class="dim">Applied free.</span></h2>
+            <p class="lede reveal">Labels come with the peptides you order — one per vial — and we apply them for free. No minimums, and every product, strength and design counts toward the same price: the more labels on your order, the less each one costs.</p>
+          </div>
+        </div>
+
+        <div class="calc glass reveal">
+          <div class="calc-head">
+            <label for="calc-range" class="calc-label">Labels on your order</label>
+            <output class="calc-qty num" data-calc-qty>100</output>
+          </div>
+          <input class="range" id="calc-range" type="range" min="10" max="6000" step="10" value="100" data-calc-range>
+          <div class="tiers" data-tiers></div>
+          <p class="calc-foot small"><span data-calc-sum>100 labels × 50¢ = $50</span> · One rate covers every label on your order, applied free.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Try it: drop a logo, see it on a vial ═══ -->
+    <section class="section try light" id="try" data-theme="light">
+      <div class="container try-grid">
+        <div class="try-copy">
+          <p class="eyebrow">Try it now</p>
+          <h2 class="display-l" data-split>See your logo on a vial.</h2>
+          <p class="lede reveal">Drop your logo in and we'll put it on a label and a vial in about a second. It stays on your device — nothing is uploaded until you order.</p>
+
+          <label class="dropzone reveal" data-drop>
+            <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-file>
+            <span class="dz-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </span>
+            <span class="dz-text"><strong data-drop-title>Drop your logo here</strong><span>or click to choose · PNG, SVG, JPG</span></span>
+          </label>
+
+          <div class="try-controls reveal">
+            <div class="field">
+              <label for="try-brand">Brand name</label>
+              <input class="input" id="try-brand" maxlength="32" value="Your Clinic" autocomplete="organization">
+            </div>
+            <div class="field">
+              <span class="label">Colour</span>
+              <div class="swatches" data-swatches role="group" aria-label="Label colour"></div>
+            </div>
+          </div>
+          <a class="btn btn--navy btn--lg reveal" href="/studio/" data-to-studio>Continue in the studio <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+        </div>
+
+        <div class="try-visual reveal">
+          <div class="try-stage">
+            <canvas class="try-canvas" role="img" aria-label="Preview of your label on a 3 mL vial"></canvas>
+            <span class="try-hint small">Drag to turn</span>
+          </div>
+          <div class="try-flat"><canvas class="try-label" aria-label="Flat preview of your label"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Shop teaser ═══ -->
+    <section class="section teaser white" id="shop" data-theme="light">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">US stock</p>
+            <h2 class="display-l" data-split>Need the peptides too?</h2>
+          </div>
+          <p class="lede reveal">Thirty research compounds in our US warehouse. Overnight shipping, <span data-ship>$15</span> flat — and a kit of ten costs half as much per vial.</p>
+        </div>
+        <div class="product-grid teaser-grid" data-teaser></div>
+        <div class="teaser-foot reveal">
+          <a class="btn btn--navy btn--lg" href="/shop/">Shop all 30 <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Quality ═══ -->
+    <section class="section quality dark" id="quality" data-theme="dark">
+      <div class="quality-bg grain" aria-hidden="true"></div>
+      <div class="container quality-grid">
+        <div class="qr-stack reveal">
+          <div class="qr-card">
+            <img src="/img/label-northline.jpg" alt="A Northline vial label: QR code to the lab report, batch and lot numbers" loading="lazy" width="1408" height="800">
+            <span class="scan-beam" aria-hidden="true"></span>
+            <span class="qr-target" aria-hidden="true"></span>
+          </div>
+          <div class="phone glass" aria-hidden="true">
+            <div class="phone-bar"></div>
+            <div class="phone-row"><span>HPLC purity</span><b>✓</b></div>
+            <div class="phone-row"><span>MS identity</span><b>✓</b></div>
+            <div class="phone-row"><span>Sterility</span><b>✓</b></div>
+            <div class="phone-row"><span>Endotoxin</span><b>✓</b></div>
+          </div>
+        </div>
+        <div class="quality-copy">
+          <p class="eyebrow">Independent testing</p>
+          <h2 class="display-l" data-split>Every batch, on the record.</h2>
+          <p class="lede reveal">Third-party HPLC and mass spectrometry on a rolling schedule, published in full — purity, identity, sterility and endotoxin. Scan the QR on any Northline vial to open its report.</p>
+          <dl class="specs" data-stagger>
+            <div class="reveal"><dt>HPLC</dt><dd>Purity</dd></div>
+            <div class="reveal"><dt>MS</dt><dd>Identity</dd></div>
+            <div class="reveal"><dt>QR</dt><dd>On every vial</dd></div>
+          </dl>
+          <a class="btn btn--glass reveal" href="/coa/">View lab results <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+        </div>
+      </div>
+      <figure class="lab container">
+        <div class="lab-frame reveal"><img src="/img/lab.jpg" alt="Inside the partner laboratory's cleanroom corridor" loading="lazy" width="1290" height="716" data-parallax></div>
+        <figcaption class="small">Sourced direct from the lab — no resellers in between.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ═══ Ordering ═══ -->
+    <section class="section ordering light" id="ordering" data-theme="light">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Ordering</p>
+            <h2 class="display-l" data-split>Checkout in a minute.</h2>
+          </div>
+          <p class="lede reveal">No account to create. Add what you need, pay, and it's on its way.</p>
+        </div>
+        <div class="steps" data-stagger>
+          <div class="step reveal">
+            <span class="step-n mono">01</span>
+            <h3 class="title">Add to cart</h3>
+            <p>Single vials or kits of ten — plus any custom-label runs you've designed.</p>
+          </div>
+          <div class="step reveal">
+            <span class="step-n mono">02</span>
+            <h3 class="title" data-card-copy="title">Pay by card</h3>
+            <p data-card-copy="body">Secure checkout. Your card details go straight to our payment processor and never touch our servers.</p>
+          </div>
+          <div class="step reveal">
+            <span class="step-n mono">03</span>
+            <h3 class="title">Ships overnight</h3>
+            <p><span data-ship>$15</span> flat from our US warehouse, with tracking within 1–3 days of payment.</p>
+          </div>
+        </div>
+        <div class="wa-band reveal">
+          <div>
+            <h3 class="title">Prefer to pay in crypto?</h3>
+            <p class="muted">Message our rep on WhatsApp with your order — instant replies, 24/7.</p>
+          </div>
+          <a class="btn btn--outline" data-wa href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>Order on WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ FAQ ═══ -->
+    <section class="section faq light" id="faq" data-theme="light">
+      <div class="container faq-grid">
+        <div>
+          <p class="eyebrow">FAQ</p>
+          <h2 class="display-m" data-split>Good questions.</h2>
+        </div>
+        <div class="faq-list">
+          <details class="reveal">
+            <summary>Is there a minimum for custom labels?</summary>
+            <p>No. Label as few or as many kits as you like — one label per vial, ten per kit. Mix any products, strengths and designs: they all count toward one per-label price, from 50¢ for up to 500 labels down to 10¢ above 5,000.</p>
+          </details>
+          <details class="reveal">
+            <summary>How does the proof work?</summary>
+            <p>After checkout we email you a print proof of every label. Nothing is printed until you approve it, and you can ask for changes first.</p>
+          </details>
+          <details class="reveal">
+            <summary>Can I buy labels on their own?</summary>
+            <p>No — custom labels come with the peptides you order from us, and we apply them to every vial for free.</p>
+          </details>
+          <details class="reveal">
+            <summary>How do I pay?</summary>
+            <p data-card-copy="faq">By card at checkout. If you'd rather pay in crypto, send your order on WhatsApp and our rep takes it from there.</p>
+          </details>
+          <details class="reveal">
+            <summary>How fast is shipping?</summary>
+            <p>US-stock orders ship overnight for a flat <span data-ship>$15</span>, with tracking within 1–3 days of payment. Custom-label runs ship once your labels are printed and applied.</p>
+          </details>
+          <details class="reveal">
+            <summary>Who are these products for?</summary>
+            <p>Research institutions and professionals. Everything we sell is for laboratory research use only — not for human or veterinary use.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Final call ═══ -->
+    <section class="cta-final dark" data-theme="dark">
+      <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="container">
+        <h2 class="display-xl" data-split>Put your name<br>on <span class="serif">it.</span></h2>
+        <div class="hero-ctas">
+          <a class="btn btn--white btn--lg" href="/studio/">Design your label <svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+          <a class="btn btn--glass btn--lg" href="/shop/">Shop US stock</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- @include footer -->
 </body>
 </html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Checkout — Northline Group</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f4f5f7">
+  <link rel="icon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <script type="module" src="/src/js/pages/checkout.js"></script>
+</head>
+<body data-page="checkout" data-header-theme="light" class="co-page">
+  <!-- @include header-checkout -->
+
+  <main id="main" class="co light" data-theme="light">
+    <div class="container co-grid">
+      <div class="co-main">
+        <h1 class="display-s co-title">Checkout</h1>
+        <p class="co-banner" data-demo-banner hidden>
+          <strong>Preview mode.</strong> Card payments are simulated — no card is charged and nothing leaves your browser. Use any test number, e.g. 4242 4242 4242 4242.
+        </p>
+
+        <details class="co-summary-toggle" data-summary-toggle>
+          <summary><span>Order summary</span><b data-mini-total>$0</b></summary>
+          <div data-summary-mobile></div>
+        </details>
+
+        <div class="co-empty card" data-empty hidden>
+          <h2 class="title">Your cart is empty</h2>
+          <p class="muted">Add something first — single vials, kits, or a custom-label run.</p>
+          <div class="co-empty-ctas">
+            <a class="btn btn--navy" href="/shop/">Shop US stock</a>
+            <a class="btn btn--outline" href="/studio/">Design a label</a>
+          </div>
+        </div>
+
+        <form class="co-form" data-form novalidate>
+          <section class="co-card" aria-labelledby="h-contact">
+            <h2 class="co-h" id="h-contact"><span>1</span>Contact</h2>
+            <div class="grid2">
+              <div class="field">
+                <label for="email">Email</label>
+                <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+                <span class="error">Enter a valid email address.</span>
+              </div>
+              <div class="field">
+                <label for="phone">Phone</label>
+                <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="(555) 555-5555">
+                <span class="error">Enter a phone number we can reach you on.</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="company">Clinic, lab or company <span class="opt">optional</span></label>
+              <input class="input" id="company" name="company" autocomplete="organization">
+            </div>
+          </section>
+
+          <section class="co-card" aria-labelledby="h-ship">
+            <h2 class="co-h" id="h-ship"><span>2</span>Shipping address</h2>
+            <p class="co-hint">Website orders ship from our US warehouse to US addresses. Shipping outside the US? <a data-wa href="#">Message our rep</a>.</p>
+            <div class="address" data-address="ship"></div>
+          </section>
+
+          <section class="co-card" aria-labelledby="h-pay">
+            <h2 class="co-h" id="h-pay"><span>3</span>Payment</h2>
+            <div class="pay-methods" role="radiogroup" aria-label="Payment method" data-methods></div>
+
+            <div class="pay-panel" data-panel="card" hidden>
+              <div class="card-fields">
+                <div class="field" data-cf="number">
+                  <label for="cc-number">Card number</label>
+                  <div class="input cf" id="cc-number"></div>
+                  <span class="cf-brand" data-brand aria-hidden="true"></span>
+                  <span class="error">Check your card number.</span>
+                </div>
+                <div class="grid2">
+                  <div class="field" data-cf="expiry">
+                    <label for="cc-exp">Expiry</label>
+                    <div class="input cf" id="cc-exp"></div>
+                    <span class="error">Check the expiry date.</span>
+                  </div>
+                  <div class="field" data-cf="cvv">
+                    <label for="cc-cvv">Security code</label>
+                    <div class="input cf" id="cc-cvv"></div>
+                    <span class="error">Check the security code.</span>
+                  </div>
+                </div>
+              </div>
+              <label class="check co-billing-same">
+                <input type="checkbox" name="billingSame" checked data-billing-same>
+                <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                <span>Billing address is the same as shipping</span>
+              </label>
+              <div class="address" data-address="bill" hidden></div>
+              <p class="co-secure-note">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>
+                Card details are encrypted and go straight to our payment processor. They never touch our servers.
+              </p>
+            </div>
+
+            <div class="pay-panel" data-panel="crypto" hidden>
+              <div class="co-crypto">
+                <span class="co-crypto-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg></span>
+                <div>
+                  <strong>Pay in crypto through WhatsApp</strong>
+                  <p>When you place your order we open WhatsApp with it already written out. Our rep replies with payment details — instantly, 24/7 — and your order ships once the payment confirms. WhatsApp orders ship at our standard <span data-ship-wa>$30</span>.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="co-card co-place">
+            <div class="field" data-ack-field>
+              <label class="check">
+                <input type="checkbox" name="ack" required data-ack>
+                <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                <span>I'm 21 or older and I'm buying for laboratory research use only — not for human or veterinary use. I agree to the <a href="/terms.html" target="_blank">Terms of service</a> and <a href="/refunds.html" target="_blank">Refund policy</a>.</span>
+              </label>
+              <span class="error">Please confirm to continue.</span>
+            </div>
+            <p class="co-error" data-form-error role="alert" hidden></p>
+            <button class="btn btn--navy btn--lg btn--block co-submit" type="submit" data-submit>Place order</button>
+            <p class="co-fine" data-fine></p>
+          </section>
+        </form>
+      </div>
+
+      <aside class="co-aside" aria-label="Order summary">
+        <div class="co-summary card" data-summary></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="co-footer">
+    <div class="container">
+      <span>© <span data-year>2026</span> Northline Group LLC · Research use only</span>
+      <nav aria-label="Policies"><a href="/shipping.html">Shipping</a><a href="/refunds.html">Refunds</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></nav>
+    </div>
+  </footer>
+</body>
+</html>
