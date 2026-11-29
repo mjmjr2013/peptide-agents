@@ -142,7 +142,7 @@ function renderBody() {
     <div class="sheet-meta">
       <div><span>Form</span><b>${v.form === 'liquid' ? 'Liquid' : 'Lyophilized powder'} · ${v.vialMl} mL vial</b></div>
       <div><span>Ships</span><b>Overnight from US stock · ${money(cart.shippingFor())} flat</b></div>
-      <div><span>Testing</span><b><a href="/coa/" style="text-decoration:underline;text-underline-offset:3px">HPLC + MS report</a> · QR on the vial</b></div>
+      <div><span>Testing</span><b>Every lot tested before sale · <a href="/coa/" style="text-decoration:underline;text-underline-offset:3px">lab results</a></b></div>
     </div>
     <a class="wl-link" href="/studio/?sku=${encodeURIComponent(sku)}">
       <span><strong>Put your brand on this vial</strong><small>50¢ a label, applied free — no minimums</small></span>
