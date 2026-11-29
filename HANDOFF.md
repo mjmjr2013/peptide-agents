@@ -3324,3 +3324,13 @@ ones pay twice that tier's rate. 300 applied + 300 loose = 600 labels → 40¢ a
 
 Tests: `tests/test_white_label.py`, `tests/test_site_catalog.py` (multiplier, FAQ, studio modes,
 strips). Suite: **1421 passed** in the worktree.
+
+### Deployed (2026-11-29)
+- **Railway LIVE `66dc919`**, health ok — forced by SHA with the token pasted into chat (Jordan OK'd
+  reusing it again; **it still has to be revoked** and a fresh one saved to `.env`).
+  `/api/web/stock` unchanged (`skus: []` — no US lot released yet).
+- Site: preview `site-check.northline-87s.pages.dev`, then production `northlinesupplies.com` only
+  after Railway was live (so the site never hands Lily a labels-only order she cannot take). Home,
+  shop and studio checked on the live domain: dark sections, label strips, studio modes present;
+  no "labels only with peptides", "every lot" or "ships overnight" copy.
+- 1590 passed in the main checkout with the uncommitted §36–38 label work present.
