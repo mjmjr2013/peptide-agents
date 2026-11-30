@@ -8,7 +8,7 @@ how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 from the US warehouse — `quantity_vials`, priced per vial, recorded as kits 0 + `Order Items.vials`;
 and WhatsApp finally switches to the US warehouse at all: from §31 to §49 every WhatsApp buyer was
 quoted from the China catalog; the US sheet's Wolverine label no longer resolves to BPC-157. Built,
-NOT deployed; the `vials` field is not created yet). **§48 is the card checkout** (another branch,
+NOT deployed; the `vials` field EXISTS, created on Jordan's OK). **§48 is the card checkout** (another branch,
 not merged here). **Then §47** (quantity at quote time: Lily
 refuses a US order for more vials than a product's counted lots hold at confirm/place, says what is
 left and offers it — no manual mode; unpaid quotes hold nothing, first to pay gets it; the card
@@ -3986,16 +3986,18 @@ integer, and `_validate_line_items` priced every line as kits: two vials became 
   these lines right, at quote time and at payment.
 
 ### The `vials` column — needed before the first single-vial order
-- `Order Items.vials` (number, whole) **does not exist yet**. Without it a vial line would reach the
-  warehouse and the stock count as "0 kits". So before taking a vial order, WhatsApp
+- `Order Items.vials` (number, whole) **exists — created 2026-11-29 on Jordan's OK** (see
+  Decisions). Without it a vial line would reach the warehouse and the stock count as "0 kits".
+  So before taking a vial order, WhatsApp
   asks whether the column exists: one data-API read (`airtable.vials_field_missing`), trusted once
   found, and re-asked every 10 minutes while missing. Until it exists, every single-vial order goes to a
   human (manual mode; the operator email says why). Kit orders never wait on it.
 - Create it with `python3 tools/add_order_item_vials_field.py` (`--check` is read-only). It is the
   same field the card checkout's `tools/add_web_order_fields.py` creates (§48): same name, type and
-  precision, so whichever runs first makes it and the other finds it. A production schema change,
-  so it needs Jordan's OK (see Decisions). This session's live read to check was blocked by
-  Claude Code's safety check, which is why it is unchecked.
+  precision, so whichever runs first makes it and the other finds it — so the card checkout's
+  tool will now create only its four Orders fields. A production schema change: it was run on
+  Jordan's OK. (Before he said yes, this session's live read was blocked by Claude Code's safety
+  check, so the field could not be checked first; after his yes the check ran.)
 
 ### Product lookups — the probe found a wrong product
 - The US sheet labels rows with the strength inside the name, e.g. "Wolverine (BPC-157/TB-500)
@@ -4027,10 +4029,12 @@ integer, and `_validate_line_items` priced every line as kits: two vials became 
 | WhatsApp: 2 single vials BPC-157 from the US | stalled | $105.01; BC10 · 2 vials |
 | WhatsApp: 1 vial of tirzepatide from China | (kits only) | "China sells full kits … from our US warehouse instead" |
 
-### Decisions (Jordan) — PENDING when this was written
-- **Create `Order Items.vials`?** Needed before the first single-vial order is recorded rather
-  than sent to a human.
-- **Deploy?** Customer-facing changes: WhatsApp buyers who ask for US stock now get US prices,
+### Decisions (Jordan, 2026-11-29)
+- **Create `Order Items.vials`? — "Yes, add it."** `--check` said MISSING; the tool created it
+  (`Order Items.vials: created`). Checked straight after, both ways: `--check` → `exists
+  (number)`, and the app's own probe (`airtable.vials_field_missing()`, the read WhatsApp makes
+  before a vial order) → False. The app deployed at the time (`7a18e927`) never reads it.
+- **Deploy? — PENDING.** Customer-facing changes: WhatsApp buyers who ask for US stock now get US prices,
   stock and shipping (they got China's); single vials can be ordered on WhatsApp at the sheet's
   vial price; one new restatement word ("/vial"); a China buyer asking for one vial is told China
   sells kits and offered the US. No price moved and no website change, so no site publish.
