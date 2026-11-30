@@ -4148,3 +4148,14 @@ Vite input like every other page.
     `test_only_the_policy_pages_and_the_lab_page_skip_the_gate`.
   - Suite: 1756 passed, 6 skipped.
 - **No backend change.** Railway is not involved.
+
+### Deployed (2026-11-30)
+- **Site published** to Cloudflare Pages project `northline`. The same build went first to
+  `site-check.northline-87s.pages.dev`, which was checked in Chrome (hero, stats, note, filter bar,
+  list), then to production.
+- **Live checks:** `/coa`, `/coa/` and `/coa.html` all reach the new `/coa/` (`data-page="coa"`,
+  the shared header, no `__bundler`); `/`, `/shop/` and `/wholesale/` return 200.
+- **Commit `a05e8e6`** is on `main` and pushed.
+- **No Railway deploy:** there is no backend change. Railway runs `57193e88` (§49), and an
+  auto-deploy of these website and docs commits would change nothing.
+- **Main checkout suite** (with the uncommitted §36–38 label work present): 1925 passed, 6 skipped.
