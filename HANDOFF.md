@@ -3739,3 +3739,20 @@ fails any test that reaches live Airtable through it.
   placed as vials. Pre-existing, not touched here.
 - **The card endpoint** (`POST /api/web/orders`, not built) must call `take_for_order` when a card
   order is paid, and write `vials` on each Order Item for single-vial lines.
+
+### Deployed (2026-11-29)
+- **Railway LIVE `cac347b6`**, health ok — forced by SHA (§10) and confirmed by
+  `tools/railway_deploy.py`. **The `RAILWAY_TOKEN` in `.env` works again**: the one there had
+  died (status read "Not Authorized"), so Jordan made a new account token and pasted it into a
+  hidden terminal prompt that wrote only that line of `.env` — never into chat. The token pasted
+  into chat in §40–§45 is no longer needed by anything and **should be revoked** at
+  railway.com/account/tokens.
+- Live checks: `/api/web/stock` → `{"gate":true,"ok":true,"skus":[],"warehouse":"us"}` (the TEST
+  lots are ended, nothing else is released). The startup log shows the new code —
+  `[Health] Lot gate: {… 'uncounted': []}` — and no "counting is OFF", so the running app found both
+  fields. No website change, so no site publish.
+- Tests: 1554 passed in the worktree; **1723 passed in the main checkout** with the uncommitted
+  §36–38 label work present (untouched, including its staged renames).
+- **The first real count is the live check still to come**: release a US lot with
+  `kits_received`, and the first paid order against it should leave `stock_taken` on the order and
+  a lower `vials_remaining` on the lot.
