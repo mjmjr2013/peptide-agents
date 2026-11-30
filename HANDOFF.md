@@ -15,8 +15,8 @@ and an email; how the site knows stock — the `Lots` table, no quantities). **T
 separately — we do not apply them yet; a 21+ / research-use gate with date of birth on every page;
 a signed research-use agreement at checkout; the checkout is dark). **Then §43** (new US kit prices — Jordan's
 midpoints rounded up to $5; three products added to the US list; custom-label orders take about
-16 days and labels on their own ship for $50, no overnight; ⚠️ Retatrutide is on sale on TEST lots
-for a checkout test — end it with `tools/checkout_test_lots.py --end`). **Then §42** (labels on
+16 days and labels on their own ship for $50, no overnight; Retatrutide was on sale on TEST lots
+for a checkout test — **ENDED 2026-11-29 (§46)**, all four are `sold out`). **Then §42** (labels on
 their own at double the rate; the shop is dark; "we label your vials" everywhere). **Then §41** (US shipping $15 standard OR $30
 overnight, the order records the speed; testing copy is "rolling basis"). **Then §40** (new
 website, label card, the site follows the lot gate). **Then §39.** §39: restart safeguards after the
@@ -3709,6 +3709,17 @@ flag if wrong**: 20 vials for every product; set `LOW_STOCK_VIALS` in Railway to
 - Fields: `python3 tools/add_stock_count_fields.py` (`--check` is read-only).
   `tools/create_lots_table.py` includes `vials_remaining` for a fresh base.
 - TEST lots: `python3 tools/checkout_test_lots.py --count N` gives every TEST lot N vials.
+
+### Decisions (Jordan, 2026-11-29)
+- **The two fields — "Yes, add them."** Created by `tools/add_stock_count_fields.py`:
+  `Lots.vials_remaining` (number, whole) and `Orders.stock_taken` (long text). Checked from the
+  app's side straight after: the field probe finds both, and the sweep's formula runs on live
+  Airtable (0 orders to pick up). The app deployed at the time (`2da7899`) never read them.
+- **The Retatrutide TEST lots (§43) — "End the test now."** Asked: count them at 10 vials each,
+  leave them uncounted, end them, or count the real shelf. `tools/checkout_test_lots.py --end` set
+  all four (`TEST-CHECKOUT-20261129-RT10/20/30/60`) to `sold out` BEFORE counting went live, so no
+  test lot is ever counted. **Nothing is on sale at the US warehouse now** — the website, WhatsApp
+  Lily and web Lily say restocking — until a real lot is released (with `kits_received`).
 
 ### Tests
 `tests/test_inventory.py` (40): count rules, the gate's zero rule, which lots, oversold, uncounted,
