@@ -37,21 +37,21 @@ def us_on_sale() -> dict:
     return {"ok": True, "warehouse": WAREHOUSE, "gate": available is not None, "skus": skus}
 
 
-def cart_shortfall(lines: list[dict], display=None) -> str:
+def cart_shortfall(lines: list[dict], display) -> str:
     """'' when the cart fits what is left; otherwise the sentence the checkout shows.
 
-    `lines` are [{"sku", "vials"}] — a kit is 10 vials, and a label run's kits are
+    `lines` are [{"sku", "vials"}]. A kit is 10 vials, and a label run's kits are
     vials off the shelf too, so pass them as well. `display` turns a SKU into the
-    name the shop uses (default: the US price sheet's label). The card endpoint
-    raises it as a 409 with "You have not been charged." after it. Run it AFTER
-    the restocking check: like Lily's, it leaves "no lot on sale" to the gate.
+    name THE SHOP uses (web_orders._display). It is required on purpose: the shop
+    names products differently from the price sheet (RT10 is "GLP-3 RT 10 mg" on
+    the site, "Retatrutide 10mg" on the sheet), and the site must not show a
+    name it never uses. The card endpoint raises the sentence as a 409, followed
+    by "You have not been charged." Run it AFTER the restocking check: like
+    Lily's, it leaves "no lot on sale" to the gate.
     """
     short = inventory.shortfalls(lines, WAREHOUSE)
     if not short:
         return ""
-    if display is None:
-        labels = {row[0]: row[1] for row in US_ROWS}
-        display = lambda sku: labels.get(sku, sku)  # noqa: E731
     each = "; ".join(f"{display(s['sku'])}: only {inventory.left_text(s['left'])} left"
                      for s in short)
     lower = "the quantity" if len(short) == 1 else "the quantities"

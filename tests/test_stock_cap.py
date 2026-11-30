@@ -197,7 +197,9 @@ def _paying(monkeypatch, lot_records, lines):
     `lines` ([{sku, vials}]). Returns (fake airtable, call log)."""
     log: list = []
     lots_t = _Table("Lots", lot_records, log)
-    item_rows = [{"id": f"recI{n}", "fields": {"supplier_sku": ln["sku"], "vials": ln["vials"]}}
+    item_rows = [{"id": f"recI{n}",
+                  "fields": {"supplier_sku": ln["sku"],
+                             **{k: ln[k] for k in ("kits", "vials") if k in ln}}}
                  for n, ln in enumerate(lines)]
     orders = _Table("Orders", [{"id": "recO1",
                                 "createdTime": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -365,7 +367,7 @@ def test_an_order_line_with_vials_is_checked_in_vials(lots):
     vials) is checked as vials, so this keeps working when she sells them."""
     import agents.messaging_agent as ma
     lots([lot("r1", "L-1", "RT10", left=4)])
-    line = {"product": "Retatrutide", "spec": "10mg", "kits": 1, "vials": 5, "sku": "RT10"}
+    line = {"product": "Retatrutide", "spec": "10mg", "kits": 0, "vials": 5, "sku": "RT10"}
     assert ma._over_stock([line], US) == [{"sku": "RT10", "wanted": 5, "left": 4,
                                            "name": "Retatrutide 10mg"}]
     assert "4 single vials of Retatrutide 10mg" in ma._over_stock_reply(ma._over_stock([line], US), US)
@@ -373,18 +375,29 @@ def test_an_order_line_with_vials_is_checked_in_vials(lots):
 
 # ── The card checkout (Jordan: block there, show no stock numbers on the shop) ─
 
+# The shop's own names (website/src/data/catalog.json): RT10 is "GLP-3 RT" there.
+SHOP_NAMES = {"RT10": "GLP-3 RT 10 mg", "BC10": "BPC-157 10 mg", "TR10": "Tirzepatide 10 mg"}.get
+
+
 def test_the_card_checkout_sentence_names_only_what_is_short(lots):
     from core import web_stock
     lots([lot("r1", "L-1", "RT10", left=10), lot("r2", "L-2", "BC10", left=15),
           lot("r3", "L-3", "TR10", left=100)])
-    assert web_stock.cart_shortfall(want(("RT10", 10), ("TR10", 50))) == ""
-    assert web_stock.cart_shortfall(want(("RT10", 30))) == (
-        "Not enough stock — Retatrutide 10mg: only 1 kit left. "
+    assert web_stock.cart_shortfall(want(("RT10", 10), ("TR10", 50)), SHOP_NAMES) == ""
+    assert web_stock.cart_shortfall(want(("RT10", 30)), SHOP_NAMES) == (
+        "Not enough stock — GLP-3 RT 10 mg: only 1 kit left. "
         "Please lower the quantity in your cart to check out.")
-    shop_names = {"RT10": "Retatrutide 10 mg", "BC10": "BPC-157 10 mg"}.get
-    assert web_stock.cart_shortfall(want(("RT10", 20), ("BC10", 16), ("TR10", 10)), shop_names) == (
-        "Not enough stock — Retatrutide 10 mg: only 1 kit left; BPC-157 10 mg: only 1 kit and "
+    assert web_stock.cart_shortfall(want(("RT10", 20), ("BC10", 16), ("TR10", 10)), SHOP_NAMES) == (
+        "Not enough stock — GLP-3 RT 10 mg: only 1 kit left; BPC-157 10 mg: only 1 kit and "
         "5 single vials left. Please lower the quantities in your cart to check out.")
+
+
+def test_the_card_checkout_must_say_which_names_the_shop_uses():
+    """No fallback to the price sheet's names ("Retatrutide"), which the site does not use."""
+    import inspect
+    from core import web_stock
+    assert inspect.signature(web_stock.cart_shortfall).parameters["display"].default \
+        is inspect.Parameter.empty
 
 
 def test_a_label_runs_kits_come_off_the_same_count(lots):
@@ -393,8 +406,31 @@ def test_a_label_runs_kits_come_off_the_same_count(lots):
     from core import web_stock
     lots([lot("r1", "L-1", "RT10", left=10)])
     loose, run = {"sku": "RT10", "vials": 10}, {"sku": "RT10", "vials": 10}
-    assert web_stock.cart_shortfall([loose]) == ""
-    assert "only 1 kit left" in web_stock.cart_shortfall([loose, run])
+    assert web_stock.cart_shortfall([loose], SHOP_NAMES) == ""
+    assert "only 1 kit left" in web_stock.cart_shortfall([loose, run], SHOP_NAMES)
+
+
+# ── Lines that carry both kits and vials (WhatsApp single vials, the card checkout) ──
+
+def test_a_kit_line_written_with_vials_zero_is_still_capped(lots):
+    """WhatsApp's validated lines become {kits: n, vials: 0} or {kits: 0, vials: n}.
+    A kit line with vials 0 once read as no vials at all, and walked past the cap."""
+    import agents.messaging_agent as ma
+    lots([lot("r1", "L-1", "RT10", left=10)])
+    kit_line = {"product": "Retatrutide", "spec": "10mg", "kits": 3, "vials": 0, "sku": "RT10"}
+    vial_line = {"product": "Retatrutide", "spec": "10mg", "kits": 0, "vials": 4, "sku": "RT10"}
+    assert ma._over_stock([kit_line], US) == [{"sku": "RT10", "wanted": 30, "left": 10,
+                                               "name": "Retatrutide 10mg"}]
+    assert ma._over_stock([vial_line], US) == []
+    assert ma._over_stock([{**kit_line, "kits": 1}, vial_line], US)[0]["wanted"] == 14
+
+
+def test_a_paid_kit_line_written_with_vials_zero_comes_off_the_lot(monkeypatch):
+    """The payment-time count reads the same function, so the paid kits come off."""
+    fake, _ = _paying(monkeypatch, [lot("rL", "L-1", "RT10", left=30)],
+                      [{"sku": "RT10", "kits": 2, "vials": 0}, {"sku": "RT10", "kits": 0, "vials": 3}])
+    assert inventory.take_for_order("recO1")["status"] == "taken"
+    assert fake.table("Lots").rows["rL"]["fields"]["vials_remaining"] == 7
 
 
 def test_the_stock_endpoint_still_shows_no_levels(lots):

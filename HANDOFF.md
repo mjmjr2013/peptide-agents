@@ -3763,6 +3763,10 @@ fails any test that reaches live Airtable through it.
 
 ## 47. Quantity at quote time — Lily and the card checkout refuse more than is left (2026-11-29)
 
+> ⚠️ **Read "Same day: two corrections" below.** WhatsApp Lily has never switched to the US
+> warehouse, so the WhatsApp half of this check cannot fire until that is fixed. A line's vials
+> are now counted as kits × 10 + vials.
+
 **Why.** §46 made the US count real, but only when an order is PAID. Quoting still asked just
 "is a lot released?" (`_out_of_stock` in `agents/messaging_agent.py`, `stock.available_skus`), so a
 buyer could be quoted for 3 kits with 1 kit left, and could pay. The payment then set off the §46
@@ -3866,6 +3870,37 @@ stock endpoint still shows no levels, a label run counts, the health email.
 - **The card endpoint call above** is for the session building `POST /api/web/orders`. That
   session was sent the snippet and the approved wording. Its branch also drafted a "§47" (the
   card endpoint), which must become §48 when it rebases onto this one.
+
+### Same day: two corrections (found by the WhatsApp single-vials session)
+- **The WhatsApp check is dormant until WhatsApp can reach the US warehouse.** `_handle_ordering`
+  never applies the model's `"warehouse"` field. The only `set_warehouse` call is in
+  `_handle_qualifying`, which nothing calls (inbound leads skip qualifying), and
+  `DEFAULT_WAREHOUSE` is china. So `get_warehouse(phone)` is always china, and every WhatsApp
+  buyer is quoted from the China catalog, including a website crypto order handed to WhatsApp.
+  Verified here in the code. It is pre-existing and not caused by §47. The single-vials session
+  (branch `claude/admiring-diffie-4aa593`) is fixing it. Until that lands, the "crypto checkout
+  is covered by Lily" line under Decisions is NOT yet true. §47's code is right for a US
+  conversation, and none happens yet. The card checkout is the other path. It is wired (see
+  below), but not live.
+- **A line's vials are now kits × 10 + vials** (`inventory.vials_for_item`). WhatsApp's validated
+  lines (single-vials branch) become `{kits: n, vials: 0}` or `{kits: 0, vials: n}`. The old rule
+  returned `vials` whenever it held a number, so `_over_stock` would have read a kit line as NO
+  vials and let it past this check. Stored Order Items were not hit: the card branch's
+  `create_pending_order` writes `vials` only when it is above 0, so a stored kit line has none.
+  The payment count (§46) reads the same function, so it is safe either way, and the two still
+  agree. §46's test now pins `{3, 4}` as 34, not 4. Neither session writes a mixed line, and
+  adding the two fields means no real line can read as nothing.
+- **The website names products the shop's way.** `web_stock.cart_shortfall(lines, display)` now
+  REQUIRES `display` (the card endpoint passes `_display`). The site calls RT10 "GLP-3 RT", so the
+  message reads *Not enough stock — GLP-3 RT 10 mg: only 1 kit left…*. That is Jordan's approved
+  sentence, with the product named as the cart names it. The old fallback would have put the price
+  sheet's "Retatrutide" on a site that never uses that name.
+- **The card checkout is wired**: the card session's commit `c682a8e` (branch
+  `claude/adoring-germain-bbcf2d`, rebased onto `7a18e92`, not merged or deployed) calls
+  `cart_shortfall` in `check_stock` before the card is touched. Its own HANDOFF section is §48.
+- **Not deployed, and nothing live changes.** No live code writes `vials`, and WhatsApp is always
+  china. Railway still runs `7a18e927`. The next deploy of `main` carries this. The single-vials and
+  card branches must be rebased onto it before they merge (both were told).
 
 ### Deployed (2026-11-29) — Jordan: "Deploy now"
 - **Railway LIVE `7a18e927`**, health ok. Pushed `main` to GitHub (`ef08836..7a18e92`), forced by

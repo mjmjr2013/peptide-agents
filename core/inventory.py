@@ -184,13 +184,19 @@ def lot_rows(records: list[dict]) -> list[dict]:
 
 
 def vials_for_item(fields: dict) -> int:
-    """Vials an order line takes off the shelf: `vials` if the line says so (a
-    website single-vial line, once that endpoint exists), else kits x 10."""
-    vials = stock._number(fields.get("vials"))
-    if vials is not None:
-        return max(int(round(vials)), 0)
-    kits = stock._number(fields.get("kits")) or 0.0
-    return max(int(round(kits * stock.KIT_VIALS)), 0)
+    """Vials an order line takes off the shelf: kits x 10 PLUS its single `vials`.
+
+    A kit line is {kits: n, vials: 0 or blank}. A single-vial line is {kits: 0,
+    vials: n}. WhatsApp's validated lines carry vials 0 on a kit line. Stored
+    Order Items carry `vials` only on single-vial lines. Adding the two reads
+    every shape right. Until §47 (2026-11-29) this returned `vials` whenever
+    that field held any number, so a kit line with vials 0 counted as NO vials
+    and would have walked past the quote-time check. Had one been stored that
+    way, it would also never have come off its lot when paid. The quote check
+    and the payment count both use this one function, so they always agree."""
+    kits = max(stock._number(fields.get("kits")) or 0.0, 0.0)
+    vials = max(stock._number(fields.get("vials")) or 0.0, 0.0)
+    return int(round(kits * stock.KIT_VIALS + vials))
 
 
 def order_lines(items: list[dict]) -> list[dict]:

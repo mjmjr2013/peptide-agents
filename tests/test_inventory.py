@@ -156,7 +156,12 @@ def test_a_lot_count_is_vials_remaining_else_kits_received_times_ten():
 def test_an_order_line_is_counted_in_vials():
     assert inventory.vials_for_item({"kits": 2}) == 20
     assert inventory.vials_for_item({"kits": 1.0}) == 10
-    assert inventory.vials_for_item({"kits": 3, "vials": 4}) == 4   # a website single-vial line
+    # §47: kits x 10 PLUS vials. A kit line carries vials 0 (WhatsApp, the card
+    # checkout), and that once read as "no vials", so it was never counted.
+    assert inventory.vials_for_item({"kits": 3, "vials": 0}) == 30   # a kit line
+    assert inventory.vials_for_item({"kits": 0, "vials": 4}) == 4    # a single-vial line
+    assert inventory.vials_for_item({"kits": 3, "vials": 4}) == 34   # both: never read as nothing
+    assert inventory.vials_for_item({"kits": -2, "vials": 5}) == 5   # junk never subtracts
     assert inventory.vials_for_item({}) == 0
 
 
