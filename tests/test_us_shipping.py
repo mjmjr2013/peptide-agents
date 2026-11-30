@@ -122,10 +122,11 @@ def test_a_us_order_is_charged_and_recorded_at_the_agreed_speed(said, speed, shi
              mock.patch.object(ma, "_wallet_address", return_value="0xRECEIVING"), \
              mock.patch.object(ma, "_send_to_prospect"), \
              mock.patch("threading.Thread"):
-            at.allocate_unique_amount.return_value = (250 + ship + 0.01, 250 + ship + 0.01)
+            at.allocate_unique_amount.return_value = (999.01, 999.01)
             ma._handle_ordering(phone, [{"role": "user", "content": "yes please"}], None)
-        # RT10 kit from the US is $250; the charge is products + the speed's price
-        assert at.allocate_unique_amount.call_args.args[0] == 250 + ship
+        # the charge is the RT10 US kit + the speed's price
+        from core import catalog
+        assert at.allocate_unique_amount.call_args.args[0] == catalog.get("RT10").us_kit_price + ship
         assert at.create_pending_order.call_args.kwargs["shipping"] == speed
     finally:
         ma._pending_payments.pop(phone, None)

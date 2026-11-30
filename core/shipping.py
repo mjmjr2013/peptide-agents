@@ -248,6 +248,15 @@ US_STANDARD_USD = 15
 US_OVERNIGHT_USD = 30
 US_STANDARD_DAYS = "2-5 business days"
 
+# Custom labels (Jordan, 2026-11-29). They are printed to order, so any order with custom
+# labels takes about LABEL_ORDER_DAYS days in all, whichever shipping speed was chosen.
+# Labels bought ON THEIR OWN (core/white_label.py) ship separately for a flat
+# LABELS_ONLY_SHIPPING_USD with NO overnight option; an order that also has peptides pays
+# the peptides' speed as well. The label line is quoted by hand (Lily never states a label
+# total), so nothing in the order path adds this charge — the website and Lily's prompt do.
+LABEL_ORDER_DAYS = 16
+LABELS_ONLY_SHIPPING_USD = 50
+
 
 def shipping_option(shipping: str | None,
                     warehouse: str = pricing.DEFAULT_WAREHOUSE) -> str:

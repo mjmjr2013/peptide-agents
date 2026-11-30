@@ -18,7 +18,9 @@
         "usd": 30.0,
         "detail": "Fastest option"
       }
-    ]
+    ],
+    "labelOrderDays": 16,
+    "labelsOnlyUsd": 50.0
   },
   "labelRates": {
     "basis": "order",
@@ -90,7 +92,7 @@
           "sku": "RT10",
           "strength": "10 mg",
           "vialPrice": 50.0,
-          "kitPrice": 250.0,
+          "kitPrice": 175.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/RT10.png"
@@ -99,7 +101,7 @@
           "sku": "RT20",
           "strength": "20 mg",
           "vialPrice": 75.0,
-          "kitPrice": 375.0,
+          "kitPrice": 280.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/RT20.png"
@@ -108,7 +110,7 @@
           "sku": "RT30",
           "strength": "30 mg",
           "vialPrice": 100.0,
-          "kitPrice": 500.0,
+          "kitPrice": 370.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/RT30.png"
@@ -117,7 +119,7 @@
           "sku": "RT60",
           "strength": "60 mg",
           "vialPrice": 150.0,
-          "kitPrice": 750.0,
+          "kitPrice": 565.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/RT60.png"
@@ -138,7 +140,7 @@
           "sku": "TR10",
           "strength": "10 mg",
           "vialPrice": 36.0,
-          "kitPrice": 180.0,
+          "kitPrice": 185.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/TR10.png"
@@ -147,7 +149,7 @@
           "sku": "TR20",
           "strength": "20 mg",
           "vialPrice": 45.0,
-          "kitPrice": 225.0,
+          "kitPrice": 275.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/TR20.png"
@@ -177,7 +179,7 @@
           "sku": "SM10",
           "strength": "10 mg",
           "vialPrice": 30.0,
-          "kitPrice": 150.0,
+          "kitPrice": 185.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/SM10.png"
@@ -237,7 +239,7 @@
           "sku": "CP10",
           "strength": "10 mg",
           "vialPrice": 65.0,
-          "kitPrice": 325.0,
+          "kitPrice": 230.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/CP10.png"
@@ -268,7 +270,7 @@
           "sku": "BB20",
           "strength": "20 mg",
           "vialPrice": 80.0,
-          "kitPrice": 400.0,
+          "kitPrice": 295.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/BB20.png"
@@ -289,7 +291,7 @@
           "sku": "BC10",
           "strength": "10 mg",
           "vialPrice": 45.0,
-          "kitPrice": 225.0,
+          "kitPrice": 155.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/BC10.png"
@@ -341,7 +343,7 @@
           "sku": "CU100",
           "strength": "100 mg",
           "vialPrice": 50.0,
-          "kitPrice": 250.0,
+          "kitPrice": 175.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/CU100.png"
@@ -362,7 +364,7 @@
           "sku": "GLOW70",
           "strength": "70 mg",
           "vialPrice": 70.0,
-          "kitPrice": 350.0,
+          "kitPrice": 265.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/GLOW70.png"
@@ -383,7 +385,7 @@
           "sku": "KLOW",
           "strength": "80 mg",
           "vialPrice": 80.0,
-          "kitPrice": 400.0,
+          "kitPrice": 310.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/KLOW.png"
@@ -425,7 +427,7 @@
           "sku": "P41",
           "strength": "10 mg",
           "vialPrice": 40.0,
-          "kitPrice": 200.0,
+          "kitPrice": 140.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/P41.png"
@@ -468,10 +470,19 @@
           "sku": "MS10",
           "strength": "10 mg",
           "vialPrice": 40.0,
-          "kitPrice": 200.0,
+          "kitPrice": 150.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/MS10.png"
+        },
+        {
+          "sku": "MS20",
+          "strength": "20 mg",
+          "vialPrice": 70.0,
+          "kitPrice": 240.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/MS20.png"
         },
         {
           "sku": "MS40",
@@ -481,6 +492,29 @@
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/MS40.png"
+        }
+      ]
+    },
+    {
+      "id": "5-amino-1mq",
+      "name": "5-Amino-1MQ",
+      "aka": [
+        "5-Amino/MQ",
+        "5-Amino 1MQ",
+        "5AM"
+      ],
+      "category": "metabolic",
+      "descriptor": "Small-molecule NNMT inhibitor",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "5AM10",
+          "strength": "10 mg",
+          "vialPrice": 40.0,
+          "kitPrice": 145.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/5AM10.png"
         }
       ]
     },
@@ -508,7 +542,7 @@
           "sku": "NJ1000",
           "strength": "1000 mg",
           "vialPrice": 75.0,
-          "kitPrice": 375.0,
+          "kitPrice": 230.0,
           "vialMl": 10,
           "form": "lyophilized",
           "label": "/labels/NJ1000.png"
@@ -527,7 +561,7 @@
           "sku": "XA10",
           "strength": "10 mg",
           "vialPrice": 40.0,
-          "kitPrice": 200.0,
+          "kitPrice": 155.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/XA10.png"
@@ -546,10 +580,31 @@
           "sku": "SK10",
           "strength": "10 mg",
           "vialPrice": 40.0,
-          "kitPrice": 200.0,
+          "kitPrice": 155.0,
           "vialMl": 3,
           "form": "lyophilized",
           "label": "/labels/SK10.png"
+        }
+      ]
+    },
+    {
+      "id": "dsip",
+      "name": "DSIP",
+      "aka": [
+        "Delta sleep-inducing peptide"
+      ],
+      "category": "cognitive",
+      "descriptor": "Delta sleep-inducing peptide · WAGGDASGE",
+      "featured": false,
+      "variants": [
+        {
+          "sku": "DS5",
+          "strength": "5 mg",
+          "vialPrice": 40.0,
+          "kitPrice": 135.0,
+          "vialMl": 3,
+          "form": "lyophilized",
+          "label": "/labels/DS5.png"
         }
       ]
     },

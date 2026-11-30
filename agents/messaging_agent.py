@@ -25,7 +25,8 @@ from core.pricing import (
 )
 from core.price_image import get_sku
 from core.shipping import (shipping_quote, shipping_option, order_shipping_profile,
-                           US_STANDARD_USD, US_OVERNIGHT_USD, US_STANDARD_DAYS)
+                           US_STANDARD_USD, US_OVERNIGHT_USD, US_STANDARD_DAYS,
+                           LABEL_ORDER_DAYS, LABELS_ONLY_SHIPPING_USD)
 from core.proof_media import get_media_catalog_text
 from core import crypto_verify
 from core import stock
@@ -160,8 +161,13 @@ def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = Fals
         "  many labels of each. Then say you will get their exact quote — do NOT invent a total,\n"
         "  and NEVER offer a discount on these rates.\n"
         "- Products from us ship with their branding already applied to the vials, at no extra\n"
-        "  charge for applying them. Labels bought on their own ship once they are printed, at the\n"
-        f"  normal US shipping (${US_STANDARD_USD} standard or ${US_OVERNIGHT_USD} overnight).\n"
+        "  charge for applying them.\n"
+        f"- Custom labels are printed to order, so ANY order with custom labels takes about\n"
+        f"  {LABEL_ORDER_DAYS} days in all — say so plainly whenever labels come up, and never promise\n"
+        f"  overnight or a 1-3 day tracking number for a label order.\n"
+        f"- Labels bought ON THEIR OWN ship separately for a flat ${LABELS_ONLY_SHIPPING_USD} — there is NO\n"
+        f"  overnight option for them. If the order also has peptides, the peptides' shipping\n"
+        f"  (${US_STANDARD_USD} standard or ${US_OVERNIGHT_USD} overnight from the US) is charged as well.\n"
         "- If a customer gives you a discount code, just acknowledge it warmly — the system\n"
         "  recognises the code and takes over the order itself.\n\n"
     )
@@ -249,7 +255,9 @@ SHIPPING (tell them when they ask, or when confirming an order):
   and the final total (product + shipping) when confirming the order.
 - TRACKING: tell the customer they will receive their tracking number within 1-3 days
   from the date the order is placed. Mention this warmly when confirming the order or
-  after they pay, e.g. "You get your tracking number within 1-3 days, dear."
+  after they pay, e.g. "You get your tracking number within 1-3 days, dear." Orders with
+  CUSTOM LABELS are the exception: they take about {LABEL_ORDER_DAYS} days, because the labels are
+  printed to order.
 
 PAYMENT:
 - We accept both BTC and USDT. Frame it warmly and positively — e.g. "We accept both BTC and

@@ -10,6 +10,13 @@ export function waLink(text = "Hi — I'd like to ask about a compound.") {
 /** "standard, 2–5 business days" / "overnight" — Lily reads the speed from this. */
 const shipLabel = (o) => (o.id === 'standard' ? `standard, ${o.detail}` : o.name.toLowerCase());
 
+/** "$15 (standard, 2–5 business days) + $50 (labels on their own, about 16 days)". */
+function shippingText(snap) {
+  return snap.shippingLines.map((x) => (x.id === 'labels'
+    ? `${money(x.usd)} (labels on their own, no overnight, about ${snap.labelDays} days)`
+    : `${money(x.usd)} (${shipLabel(snap.ship)})`)).join(' + ');
+}
+
 export function orderMessage(snap, contact = {}) {
   const rows = [];
   for (const l of snap.lines) {
@@ -31,7 +38,7 @@ export function orderMessage(snap, contact = {}) {
     '',
     ...rows,
     '',
-    `Subtotal ${money(snap.subtotal)} · Shipping ${money(snap.shipping)} (${shipLabel(snap.ship)}) · Total ${money(snap.total)}`,
+    `Subtotal ${money(snap.subtotal)} · Shipping ${shippingText(snap)} · Total ${money(snap.total)}`,
   ];
   if (snap.hasLabelRun || snap.hasLabelPack) lines.push('', "I designed my label on the website — I'll send my logo here.");
   const who = [contact.name, contact.email].filter(Boolean).join(' · ');

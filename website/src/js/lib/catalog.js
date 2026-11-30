@@ -16,6 +16,10 @@ export const shippingOption = (id) => SHIPPING_OPTIONS.find((o) => o.id === id)
 /** Totals-row label: "Standard shipping · 2–5 business days" / "Overnight shipping". */
 export const shippingLabel = (o) => (o.id === 'standard' ? `${o.name} shipping · ${o.detail}` : `${o.name} shipping`);
 export const LABEL_RATES = data.labelRates;
+// Custom labels are printed to order: any order with them takes about LABEL_ORDER_DAYS
+// days. Labels on their own ship separately for LABELS_ONLY_SHIPPING, no overnight.
+export const LABEL_ORDER_DAYS = data.shipping.labelOrderDays;
+export const LABELS_ONLY_SHIPPING = data.shipping.labelsOnlyUsd;
 
 const bySku = new Map();
 const byId = new Map();
@@ -29,6 +33,13 @@ export const categories = () => data.categories;
 export const productById = (id) => byId.get(id) || null;
 export const variant = (sku) => bySku.get(sku) || null;
 export const allVariants = () => [...bySku.values()];
+
+/** The most a kit of ten saves per vial against single vials, in whole percent. */
+export function maxKitSavingPct() {
+  let best = 0;
+  for (const v of bySku.values()) best = Math.max(best, 1 - v.kitPrice / (v.vialPrice * KIT_VIALS));
+  return Math.floor(best * 100 + 1e-9);
+}
 
 export function fromPrice(product) {
   return Math.min(...product.variants.map((v) => v.vialPrice));

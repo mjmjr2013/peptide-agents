@@ -1,7 +1,7 @@
 import { boot } from '../lib/boot.js';
 import '../../styles/checkout.css';
 import * as cart from '../lib/cart.js';
-import { money, cents, variant, KIT_VIALS, SHIPPING_OPTIONS, shippingLabel } from '../lib/catalog.js';
+import { money, cents, variant, KIT_VIALS, SHIPPING_OPTIONS, LABELS_ONLY_SHIPPING } from '../lib/catalog.js';
 import { SITE } from '../lib/config.js';
 import { cardMode, mountCardFields, submitCardOrder } from '../lib/payments.js';
 import { waLink, orderMessage } from '../lib/whatsapp.js';
@@ -139,7 +139,7 @@ function summaryHTML(snap) {
     <div class="co-lines">${lines}</div>
     <div class="totals">
       <div class="row"><span>Subtotal</span><span>${money(snap.subtotal)}</span></div>
-      <div class="row muted"><span>${esc(shippingLabel(snap.ship))}</span><span>${money(snap.shipping)}</span></div>
+      ${snap.shippingLines.map((x) => `<div class="row muted"><span>${esc(x.label)}</span><span>${money(x.usd)}</span></div>`).join('')}
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
     ${labelNote(snap)}`;
@@ -151,7 +151,7 @@ function labelNote(snap) {
     snap.hasLabelRun && 'labelled vials ship once the labels are applied',
     snap.hasLabelPack && 'labels ordered on their own ship once they are printed',
   ].filter(Boolean).join('; ');
-  return `<p class="co-note">We email you a print proof of every custom label. Nothing is printed until you approve it — then ${then}.</p>`;
+  return `<p class="co-note">Custom labels are printed to order, so this order takes about ${snap.labelDays} days. We email you a print proof of every label first — nothing is printed until you approve it — then ${then}.</p>`;
 }
 
 function upgradeThumbs(root) {
@@ -329,7 +329,7 @@ async function buildPayload(token, info) {
     items: snap.lines.filter((l) => l.type === 'product').map((l) => ({ sku: l.sku, unit: l.unit, qty: l.qty })),
     labelRuns: runs,
     labelPacks: packs,
-    shippingSpeed: snap.ship.id,
+    shippingSpeed: snap.hasStockItems ? snap.ship.id : null,
     ...info,
     payment: { method: 'card', token: token.token, card: { type: token.card?.type, last4: (token.card?.number || '').slice(-4) } },
     acknowledged: { age21: true, researchUseOnly: true, terms: true, at: new Date().toISOString() },
@@ -344,6 +344,7 @@ function rememberOrder(extra) {
     createdAt: new Date().toISOString(),
     subtotal: snap.subtotal, shipping: snap.shipping, total: snap.total,
     shipSpeed: snap.ship.id, shipName: snap.ship.name, shipDetail: snap.ship.detail,
+    shippingLines: snap.shippingLines, labelDays: snap.labelDays, hasPlain: snap.hasProducts,
     hasLabelRun: snap.hasLabelRun,
     hasLabelPack: snap.hasLabelPack,
     hasProducts: snap.hasProducts || snap.hasLabelRun,
@@ -417,6 +418,14 @@ function render() {
       <ul>${blocked.map((l) => `<li><span>${esc(l.info.title)}</span><button class="link-btn" type="button" data-drop="${l.id}">Remove</button></li>`).join('')}</ul>`;
   // the speed can change in another tab's cart; keep the radios in step
   $$('input[name=shipSpeed]').forEach((r) => { r.checked = r.value === snap.ship.id; });
+  // Speed applies to vials from US stock. Labels on their own ship for a flat rate, no overnight.
+  $('[data-ship-opts]').hidden = !snap.hasStockItems;
+  const shipNote = $('[data-ship-note]');
+  const notes = [];
+  if (snap.hasLabelRun || snap.hasLabelPack) notes.push(`Orders with custom labels take about ${snap.labelDays} days — the labels are printed to order.`);
+  if (snap.hasLabelPack) notes.push(`Labels on their own ship separately for a flat ${money(LABELS_ONLY_SHIPPING)}, with no overnight option.`);
+  shipNote.hidden = !notes.length;
+  shipNote.textContent = notes.join(' ');
   const html = summaryHTML(snap);
   $('[data-summary]').innerHTML = html;
   $('[data-summary-mobile]').innerHTML = html.replace('<h2>Order summary</h2>', '');

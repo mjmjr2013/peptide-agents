@@ -66,6 +66,9 @@ def test_label_rates_and_shipping_come_from_the_code():
     assert opts["standard"]["usd"] == float(shipping.US_STANDARD_USD)
     assert opts["overnight"]["usd"] == float(shipping.US_OVERNIGHT_USD)
     assert opts["standard"]["detail"] == shipping.US_STANDARD_DAYS.replace("-", "–")
+    # custom labels: printed to order; labels on their own ship separately, no overnight
+    assert ship["labelOrderDays"] == shipping.LABEL_ORDER_DAYS == 16
+    assert ship["labelsOnlyUsd"] == float(shipping.LABELS_ONLY_SHIPPING_USD) == 50.0
 
 
 def _source_pages():
@@ -81,19 +84,23 @@ def test_shipping_amounts_in_page_copy_match_the_code():
     "$NN flat" anywhere else would be a copy nobody updates."""
     data = _committed()
     opts = {o["id"]: o for o in data["shipping"]["options"]}
+    usd = {k: o["usd"] for k, o in opts.items()} | {"labels": data["shipping"]["labelsOnlyUsd"]}
     spans = re.compile(r'<span data-ship(?:="(\w+)")?>\$(\d+)</span>')
     days = re.compile(r'<span data-ship-days>([^<]*)</span>')
+    label_days = re.compile(r'<span data-label-days>([^<]*)</span>')
     checked = 0
     for page in _source_pages():
         html = page.read_text()
         assert "data-ship-wa" not in html, f"{page.name}: the WhatsApp-only rate is gone"
         for m in spans.finditer(html):
             speed = m.group(1) or "standard"
-            assert speed in opts, f"{page.name}: unknown speed {m.group(0)}"
-            assert int(m.group(2)) == int(opts[speed]["usd"]), f"{page.name}: {m.group(0)}"
+            assert speed in usd, f"{page.name}: unknown speed {m.group(0)}"
+            assert int(m.group(2)) == int(usd[speed]), f"{page.name}: {m.group(0)}"
             checked += 1
         for m in days.finditer(html):
             assert m.group(1) == opts["standard"]["detail"], f"{page.name}: {m.group(0)}"
+        for m in label_days.finditer(html):
+            assert m.group(1) == str(data["shipping"]["labelOrderDays"]), f"{page.name}: {m.group(0)}"
         bare = re.findall(r'\$\d+(?=\s*flat)|flat \$\d+', spans.sub("", html))
         assert bare == [], f"{page.relative_to(SITE)} has a hardcoded shipping amount: {bare}"
     assert checked >= 5, "expected the shipping amounts in the page copy to be data-ship spans"
@@ -142,3 +149,29 @@ def test_the_site_sells_labels_on_their_own_but_pushes_the_peptides_deal():
     for page in (home, (SITE / "shop" / "index.html").read_text()):
         assert "Your brand on every vial you buy here." in page and "data-label-fan" in page
 
+
+
+def test_counts_and_kit_savings_in_page_copy_match_the_catalog():
+    """Jordan, 2026-11-29: new US kit prices made "half price per vial in a kit" untrue for
+    some products (Semaglutide 10mg saves 38%). The copy now carries the BEST saving and
+    the product count in spans the script fills from the catalog; their fallback text is
+    what no-JS visitors and search engines see, so it is pinned here too."""
+    data = _committed()
+    variants = [v for p in data["products"] for v in p["variants"]]
+    best = max(1 - v["kitPrice"] / (v["vialPrice"] * data["kitVials"]) for v in variants)
+    save = f"{int(best * 100 + 1e-9)}%"
+    count = str(len(data["products"]))
+    seen_save = seen_count = 0
+    for page in _source_pages():
+        html = page.read_text()
+        assert "Half price</b> per vial" not in html and "costs half as much per vial" not in html
+        for m in re.finditer(r'<span data-kit-save>([^<]*)</span>', html):
+            assert m.group(1) == save, f"{page.name}: {m.group(0)} (catalog says {save})"
+            seen_save += 1
+        for m in re.finditer(r'<span data-count="products">([^<]*)</span>', html):
+            assert m.group(1) == count, f"{page.name}: {m.group(0)} (catalog has {count})"
+            seen_count += 1
+    assert seen_save >= 2 and seen_count >= 3
+    home = (SITE / "index.html").read_text()
+    assert f"Plus {count} research compounds in US stock" in home      # the meta description
+    assert "Thirty" not in home and "Shop all 30" not in home

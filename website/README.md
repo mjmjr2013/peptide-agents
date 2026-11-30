@@ -115,7 +115,10 @@ The server should:
    `core/white_label.quote_order(applied, labels_only)` — ONE tier from every label on the
    order (kits × 10 applied + every labels-only quantity), labels-only at
    `LABELS_ONLY_MULTIPLIER` (2×) that rate, no minimum; shipping `core/shipping.shipping_quote(shippingSpeed, …,
-   warehouse="us")` — $15 standard or $30 overnight).
+   warehouse="us")` — $15 standard or $30 overnight — when the order has vials from US stock
+   (`shippingSpeed` is null when it does not), plus `core/shipping.LABELS_ONLY_SHIPPING_USD`
+   ($50, no overnight) when it has `labelPacks`. Any order with custom labels takes about
+   `LABEL_ORDER_DAYS` (16) days.)
    Reject the order if its total differs from `client.total` — never charge the browser's number.
 2. Charge with `POST https://seamlesschex.transactiongateway.com/api/transact.php`
    (form-encoded): `type=sale`, `security_key=<PRIVATE key, server env only>`,

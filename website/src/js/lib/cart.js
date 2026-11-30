@@ -1,7 +1,7 @@
 // The cart. Lines hold WHAT was chosen (SKU, unit, quantity, design) and never a
 // price — totals are recomputed from the catalog on every read, so an old cart in
 // someone's browser can never carry a stale price into checkout.
-import { variant, unitPrice, priceDesign, labelRate, shippingOption, DEFAULT_SHIPPING, round2, KIT_VIALS, LABELS_PER_KIT, LABELS_ONLY_MULTIPLIER, LABEL_VIAL_SIZES, displayName } from './catalog.js';
+import { variant, unitPrice, priceDesign, labelRate, shippingOption, shippingLabel, DEFAULT_SHIPPING, round2, KIT_VIALS, LABELS_PER_KIT, LABELS_ONLY_MULTIPLIER, LABEL_VIAL_SIZES, LABEL_ORDER_DAYS, LABELS_ONLY_SHIPPING, displayName } from './catalog.js';
 import { cardMode } from './payments.js';
 
 const KEY = 'northline.cart.v1';
@@ -192,20 +192,31 @@ export function snapshot(method = defaultMethod()) {
   const priced = lines.map((l) => ({ ...l, price: priceLine(l, rate), info: describe(l) }));
   const subtotal = round2(priced.reduce((s, l) => s + l.price.total, 0));
   const ship = shippingOption(speed);
-  const shipping = priced.length ? ship.usd : 0;
+  // Vials from US stock ship at the chosen speed; labels on their own ship separately for
+  // a flat LABELS_ONLY_SHIPPING (no overnight). A cart with both pays both.
+  const hasStockItems = priced.some((l) => l.type === 'product' || l.type === 'label-run');
+  const hasLabelPack = priced.some((l) => l.type === 'label-pack');
+  const shippingLines = [
+    ...(hasStockItems ? [{ id: ship.id, label: shippingLabel(ship), usd: ship.usd }] : []),
+    ...(hasLabelPack ? [{ id: 'labels', label: `Label shipping · about ${LABEL_ORDER_DAYS} days`, usd: LABELS_ONLY_SHIPPING }] : []),
+  ];
+  const shipping = round2(shippingLines.reduce((s, x) => s + x.usd, 0));
   return {
     lines: priced,
     count: count(),
     subtotal,
     shipping,
     ship,
+    shippingLines,
+    hasStockItems,
     total: round2(subtotal + shipping),
     method,
     labels: totalLabels,
     labelRate: rate,
     labelsOnlyRate: round2(rate * LABELS_ONLY_MULTIPLIER),
     hasLabelRun: priced.some((l) => l.type === 'label-run'),
-    hasLabelPack: priced.some((l) => l.type === 'label-pack'),
+    hasLabelPack,
+    labelDays: LABEL_ORDER_DAYS,
     hasProducts: priced.some((l) => l.type === 'product'),
   };
 }

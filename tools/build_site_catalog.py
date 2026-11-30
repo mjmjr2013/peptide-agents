@@ -151,6 +151,9 @@ def build() -> dict:
                 {"id": "overnight", "name": "Overnight", "usd": float(shipping.US_OVERNIGHT_USD),
                  "detail": "Fastest option"},
             ],
+            # custom labels are printed to order; labels on their own ship separately
+            "labelOrderDays": shipping.LABEL_ORDER_DAYS,
+            "labelsOnlyUsd": float(shipping.LABELS_ONLY_SHIPPING_USD),
         },
         # the label card Lily quotes too: one rate for the whole order by its total
         # label count, no minimum, labels applied free (core/white_label.TIERS)

@@ -110,3 +110,16 @@ def test_factory_job_still_asks_for_its_print_run():
     from core import factory
     spec = factory.build_spec_text("NL-TEST", [("BPC-157", "10mg", 3)], wl.FACTORY_MIN_PER_DESIGN)
     assert f"minimum {wl.FACTORY_MIN_PER_DESIGN} stickers per design" in spec
+
+
+def test_lily_knows_label_orders_take_16_days_and_labels_only_ship_for_50():
+    """Jordan, 2026-11-29: custom-label orders take about 16 days; labels alone ship for
+    $50 with no overnight option."""
+    import agents.messaging_agent as ma
+    from core import shipping
+    assert (shipping.LABEL_ORDER_DAYS, shipping.LABELS_ONLY_SHIPPING_USD) == (16, 50)
+    p = ma._build_order_prompt("us")
+    assert "ANY order with custom labels takes about\n  16 days" in p
+    assert "Labels bought ON THEIR OWN ship separately for a flat $50" in p
+    assert "NO\n  overnight option for them" in p
+    assert "CUSTOM LABELS are the exception: they take about 16 days" in p

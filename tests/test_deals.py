@@ -88,8 +88,9 @@ def test_at_cost_us_table_lists_only_us_skus():
     """The code changes the price, never what a warehouse stocks."""
     us = pricing.get_catalog_text("us", at_cost=True)
     rows = [l for l in us.splitlines()[3:] if l.strip()]
-    assert len(rows) == len(pricing.US_CATALOG) == 30
-    assert "DSIP" not in us                         # China-only, must stay absent
+    assert len(rows) == len(pricing.US_CATALOG) == 33
+    assert "AOD-9604" not in us                     # China-only, must stay absent
+    # (DSIP was the example until 2026-11-29, when DSIP 5mg joined the US list.)
     assert pricing.cost_for_sku("RT10") == 14.88
     assert "Retatrutide 10mg | $1.49 | $14.88" in us
 
@@ -110,8 +111,8 @@ def test_validator_prices_at_cost_only_when_told():
 def test_validator_at_cost_still_refuses_what_the_warehouse_does_not_sell():
     import agents.messaging_agent as ma
     items, _, unpriced = ma._validate_line_items(
-        [{"product": "DSIP", "spec": "5mg", "quantity_kits": 1}], "us", at_cost=True)
-    assert items == [] and unpriced and unpriced[0]["product"] == "DSIP"
+        [{"product": "AOD-9604", "spec": "10mg", "quantity_kits": 1}], "us", at_cost=True)
+    assert items == [] and unpriced and unpriced[0]["product"] == "AOD-9604"
 
 
 def test_at_cost_prompt_overrides_tiers_and_keeps_shipping_charged():

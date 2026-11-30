@@ -4,9 +4,11 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §42 FIRST — it is the newest** (labels can now be bought ON THEIR
-OWN at double the rate, shipped unapplied — Lily and the site; the shop is dark like the label
-pages; "we label your vials" is pushed everywhere). **Then §41** (US shipping $15 standard OR $30
+**Last updated 2026-11-29. Read §43 FIRST — it is the newest** (new US kit prices — Jordan's
+midpoints rounded up to $5; three products added to the US list; custom-label orders take about
+16 days and labels on their own ship for $50, no overnight; ⚠️ Retatrutide is on sale on TEST lots
+for a checkout test — end it with `tools/checkout_test_lots.py --end`). **Then §42** (labels on
+their own at double the rate; the shop is dark; "we label your vials" everywhere). **Then §41** (US shipping $15 standard OR $30
 overnight, the order records the speed; testing copy is "rolling basis"). **Then §40** (new
 website, label card, the site follows the lot gate). **Then §39.** §39: restart safeguards after the
 autumn supply pause (a replacement lab's batch tested fake). **Lot release gate**: a SKU is on sale
@@ -3334,3 +3336,60 @@ strips). Suite: **1421 passed** in the worktree.
   shop and studio checked on the live domain: dark sections, label strips, studio modes present;
   no "labels only with peptides", "every lot" or "ships overnight" copy.
 - 1590 passed in the main checkout with the uncommitted §36–38 label work present.
+
+
+## 43. New US kit prices · 3 new US products · 16-day custom labels · $50 labels-only shipping · RT test stock (2026-11-29)
+
+**Why.** Jordan: *"When someone orders custom labels, the shipping is going to take quite a bit
+longer. It's going to be 16 days, roughly. And then make the website in stock so that we can do a
+test to see the checkout flow ... make the Retatrutide all sizes in stock right now so we can test
+the full flow ... We're also going to change the pricing ... Keep the same single vial price."* —
+with a pasted table (Product | U.S. kit | China kit | Midpoint).
+
+**Asked and answered:** new US kit = the table's **Midpoint, rounded UP to the next $5** ("round to
+the nearest 5 dollars. Always round up") — including the three kits that go UP because his "U.S.
+kit" column was not today's price for them (TR10 $180→$185, TR20 $225→$275, SM10 $150→$185).
+**TB-500 stays $250** (his table's China price for it, $245, is not ours, $160). **MOTS-C 20mg, 5-Amino-1MQ
+10mg, DSIP 5mg join the US list** at $70 / $40 / $40 a vial (his US kit ÷ 5, the ratio every US vial
+follows) and $240 / $145 / $135 a kit. The ten US SKUs not in his table did not move. **Labels on
+their own ship for $50 with no overnight option**; labelled vials keep $15 / $30 plus the 16-day note.
+**My call (flag if wrong):** a cart with US vials AND labels on their own pays both — the vials'
+speed plus $50 — because they ship separately.
+
+### Prices — how they were changed
+- The source is Daniel's US workbook in `~/Downloads` (`Northline_Group_US_Warehouse_FINAL_Price_Sheet.xlsx`).
+  The original is kept beside it as `… (before 2026-11-29).xlsx`. The old workbooks were first shown
+  to reproduce `core/price_sheets.py` byte-for-byte; after the edit the diff is the US rows only — no
+  China price moved. ⚠️ openpyxl's `insert_rows` does not move merged cells: on the first attempt
+  the footer merge blanked Bac water's prices. The script (scratchpad, not committed) unmerges and
+  re-merges; check any future row insert the same way.
+- Moves (vial unchanged): RT10 250→175, RT20 375→280, RT30 500→370, RT60 750→565, TR10 180→185,
+  TR20 225→275, SM10 150→185, CP10 325→230, MS10 200→150, NJ1000 375→230, BC10 225→155,
+  BB20 400→295, CU100 250→175, GLOW70 350→265, KLOW 400→310, P41 200→140, XA10 200→155,
+  SK10 200→155. TSM10 ($275) and BT10 ($250) unchanged.
+- `tests/test_price_baseline.py`: `US_BASELINE_2026_09_03` kept; `US_BASELINE` (33 SKUs);
+  `US_PRICE_MOVES_2026_11_29` and `US_ADDED_SKUS_2026_11_29`; a test that every move is logged
+  with both numbers, no single-vial price moved, kits are multiples of $5 and never above 10 vials.
+- `static/price_list_us.xlsx` rebuilt (33 rows). Two tests that used DSIP as "China-only" now use AOD-9604.
+- Site: `catalog.json` regenerated (21 products, 33 SKUs); copy for 5-Amino-1MQ (Metabolic) and DSIP
+  (Cognitive), MS20 under MOTS-c; label art for the three copied in. **"Half price per vial in a
+  kit" stopped being true** (SM10 now saves 38%) — the copy says "up to 69%", filled from the
+  catalog (`data-kit-save`), and the product count ("Thirty" → 21) is `data-count`; both pinned.
+
+### Custom labels take about 16 days; labels on their own ship for $50
+- `core/shipping.py`: `LABEL_ORDER_DAYS = 16`, `LABELS_ONLY_SHIPPING_USD = 50`.
+- Lily: any order with custom labels takes about 16 days (never promise overnight or a 1-3 day
+  tracking number for one); labels on their own ship for $50, no overnight; peptides on the same
+  order still pay their speed. QA rulebook follows. The order path does NOT add the $50 — label
+  lines are quoted by hand, as before.
+- Site: checkout hides the speed picker for a labels-only cart and says why; totals show
+  "Label shipping · about 16 days $50" as its own line; drawer, order page, studio, FAQ, shipping
+  policy and the WhatsApp hand-off say the same.
+
+### ⚠️ Retatrutide is on sale for the checkout test
+Four TEST lots in Airtable `Lots` — `TEST-CHECKOUT-20261129-RT10/20/30/60`, warehouse US, `released`,
+`coa_url` = the lab-results page as a stand-in (the notes say it is not a report). Live
+`/api/web/stock` answered `RT10, RT20, RT30, RT60`. **That is real: anyone can order US Retatrutide
+on the site and through Lily while they stay released.** End the test with
+`python3 tools/checkout_test_lots.py --end` (or set the four rows to `sold out` in Airtable);
+`--check` lists them. Orders taken meanwhile carry the TEST lot name on their items.

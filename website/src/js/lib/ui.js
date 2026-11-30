@@ -1,7 +1,7 @@
 // Shared chrome: header behaviour, mobile menu, cart drawer, toasts and the
 // WhatsApp links. Every page calls initChrome() once.
 import * as cart from './cart.js';
-import { money, cents, variant, KIT_VIALS, TOP_LABEL_RATE, shippingOption, shippingLabel } from './catalog.js';
+import { money, cents, variant, KIT_VIALS, TOP_LABEL_RATE, shippingOption } from './catalog.js';
 import { waLink, orderMessage } from './whatsapp.js';
 import { lockScroll } from './motion.js';
 import { cachedSnapshot } from '../vial/snapshots.js';
@@ -171,11 +171,11 @@ function renderCart(snap) {
   foot.innerHTML = `
     <div class="totals">
       <div class="row"><span>Subtotal</span><span>${money(snap.subtotal)}</span></div>
-      <div class="row muted"><span>${esc(shippingLabel(snap.ship))}</span><span>${money(snap.shipping)}</span></div>
+      ${snap.shippingLines.map((x) => `<div class="row muted"><span>${esc(x.label)}</span><span>${money(x.usd)}</span></div>`).join('')}
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
-    ${snap.ship.id === 'standard' ? `<p class="tiny muted" style="margin:10px 0 0">Need it faster? Choose overnight (${money(shippingOption('overnight').usd)}) at checkout.</p>` : ''}
-    ${snap.hasLabelRun || snap.hasLabelPack ? '<p class="tiny muted" style="margin:12px 0 0">Custom labels: we email you a print proof — nothing prints until you approve it.</p>' : ''}
+    ${snap.hasStockItems && snap.ship.id === 'standard' && !snap.hasLabelRun ? `<p class="tiny muted" style="margin:10px 0 0">Need it faster? Choose overnight (${money(shippingOption('overnight').usd)}) at checkout.</p>` : ''}
+    ${snap.hasLabelRun || snap.hasLabelPack ? `<p class="tiny muted" style="margin:12px 0 0">Custom labels are printed to order, so this order takes about ${snap.labelDays} days. We email you a print proof first — nothing prints until you approve it.</p>` : ''}
     ${blocked.size ? '<p class="line-warn" style="margin:12px 0 0">Some items are restocking. Remove them to check out.</p>' : ''}
     <a class="btn btn--navy btn--block btn--lg ${blocked.size ? 'is-disabled' : ''}" style="margin-top:16px" href="/checkout/" ${blocked.size ? 'aria-disabled="true" tabindex="-1"' : ''}>Checkout ${icons.arrow}</a>
     <a class="btn btn--ghost btn--block" style="margin-top:12px;height:auto" target="_blank" rel="noopener" href="${waLink(orderMessage(cart.snapshot('crypto')))}">Prefer crypto? Order on WhatsApp</a>`;

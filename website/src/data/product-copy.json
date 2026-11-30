@@ -133,7 +133,15 @@
       "category": "cognitive",
       "descriptor": "Mitochondrial-derived peptide · MRWQEMGYIFYPRKLR",
       "featured": true,
-      "skus": ["MS10", "MS40"]
+      "skus": ["MS10", "MS20", "MS40"]
+    },
+    {
+      "id": "5-amino-1mq",
+      "name": "5-Amino-1MQ",
+      "aka": ["5-Amino/MQ", "5-Amino 1MQ", "5AM"],
+      "category": "metabolic",
+      "descriptor": "Small-molecule NNMT inhibitor",
+      "skus": ["5AM10"]
     },
     {
       "id": "nad",
@@ -159,6 +167,14 @@
       "category": "cognitive",
       "descriptor": "Heptapeptide · TKPRPGP",
       "skus": ["SK10"]
+    },
+    {
+      "id": "dsip",
+      "name": "DSIP",
+      "aka": ["Delta sleep-inducing peptide"],
+      "category": "cognitive",
+      "descriptor": "Delta sleep-inducing peptide · WAGGDASGE",
+      "skus": ["DS5"]
     },
     {
       "id": "bac-water",

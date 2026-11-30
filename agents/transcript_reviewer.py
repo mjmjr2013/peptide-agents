@@ -53,7 +53,8 @@ def _at_cost_note(phone: str) -> str:
 def _build_review_prompt(phone: str = "") -> str:
     from core.pricing import get_catalog_text, WAREHOUSE_CHINA, WAREHOUSE_US
     from core.shipping import (STANDARD_USD, EXPEDITED_USD, FREE_OVER_USD,
-                               US_STANDARD_USD, US_OVERNIGHT_USD, US_STANDARD_DAYS)
+                               US_STANDARD_USD, US_OVERNIGHT_USD, US_STANDARD_DAYS,
+                               LABEL_ORDER_DAYS, LABELS_ONLY_SHIPPING_USD)
     return f"""You are the QA supervisor for "Lily", an AI WhatsApp sales agent for Northline Group
 (research peptides). You review one customer conversation transcript and flag REAL problems
 a human manager must know about. Be pragmatic — do not nitpick wording or tone variation.
@@ -89,6 +90,9 @@ BUSINESS RULES LILY MUST FOLLOW:
   * From the US (two options since 2026-11-29, NO free threshold at either):
     ${US_STANDARD_USD} standard ({US_STANDARD_DAYS}), or ${US_OVERNIGHT_USD} overnight INSTEAD
     of the ${US_STANDARD_USD} (not on top). Promising overnight on a ${US_STANDARD_USD} order is MEDIUM.
+  * Custom labels (since 2026-11-29): any order with custom labels takes about {LABEL_ORDER_DAYS} days;
+    labels bought on their own ship for ${LABELS_ONLY_SHIPPING_USD} flat with NO overnight option.
+    Saying so is CORRECT; promising faster for a label order is MEDIUM.
 - PAYMENT: BTC or USDT (USDT on the Ethereum / ERC-20 network) only. Card, bank, PayPal,
   Venmo, Zelle, Cash App are politely declined — suggesting they buy BTC/USDT on an app is
   fine. Once items, shipping and coin are agreed the SYSTEM sends the exact amount (with

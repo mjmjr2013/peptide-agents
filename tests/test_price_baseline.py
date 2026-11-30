@@ -869,8 +869,9 @@ TRADING_BASELINE: dict[str, float] = {
 }
 
 
-# The US warehouse: (per vial, per kit). One price at any quantity.
-US_BASELINE: dict[str, tuple] = {
+# The US warehouse as it stood from 2026-09-03 (§31) to 2026-11-29: (per vial, per kit).
+# Kept, like BASELINE_2026_08_31, so the 2026-11-29 move below is enumerated, not assumed.
+US_BASELINE_2026_09_03: dict[str, tuple] = {
     'BAC10'   : (  10.00,    50.00),   # Bacteriostatic Water 10ml
     'BB10'    : (  55.00,   275.00),   # BPC+TB Blend 10mg
     'BB20'    : (  80.00,   400.00),   # BPC+TB Blend 20mg
@@ -902,6 +903,77 @@ US_BASELINE: dict[str, tuple] = {
     'TSM10'   : (  55.00,   275.00),   # Tesamorelin 10mg
     'XA10'    : (  40.00,   200.00),   # Semax 10mg
 }
+
+
+# The US warehouse: (per vial, per kit). One price at any quantity. Since 2026-11-29 the
+# kits are Jordan's midpoints (US_PRICE_MOVES_2026_11_29); single vials did not move.
+US_BASELINE: dict[str, tuple] = {
+    '5AM10'   : (  40.00,   145.00),   # 5-Amino/MQ 10mg
+    'BAC10'   : (  10.00,    50.00),   # Bacteriostatic Water 10ml
+    'BB10'    : (  55.00,   275.00),   # BPC+TB Blend 10mg
+    'BB20'    : (  80.00,   295.00),   # BPC+TB Blend 20mg
+    'BC10'    : (  45.00,   155.00),   # BPC-157 10mg
+    'BT10'    : (  50.00,   250.00),   # TB-500 10mg
+    'CP10'    : (  65.00,   230.00),   # CJC+Ipamorelin Blend 10mg
+    'CU100'   : (  50.00,   175.00),   # GHK-Cu 100mg
+    'CU50'    : (  35.00,   175.00),   # GHK-Cu 50mg
+    'DS5'     : (  40.00,   135.00),   # DSIP 5mg
+    'GLOW70'  : (  70.00,   265.00),   # BPC+GHK-Cu+TB Blend 70mg
+    'KLOW'    : (  80.00,   310.00),   # BPC+TB+GHK-Cu+KPV Blend 80mg
+    'KPV10'   : (  45.00,   225.00),   # KPV 10mg
+    'ML10'    : (  35.00,   175.00),   # Melanotan II 10mg
+    'MS10'    : (  40.00,   150.00),   # MOTS-c 10mg
+    'MS20'    : (  70.00,   240.00),   # MOTS-c 20mg
+    'MS40'    : ( 100.00,   500.00),   # MOTS-c 40mg
+    'NJ1000'  : (  75.00,   230.00),   # NAD 1000mg
+    'NJ500'   : (  45.00,   225.00),   # NAD 500mg
+    'P41'     : (  40.00,   140.00),   # PT-141 10mg
+    'RT10'    : (  50.00,   175.00),   # Retatrutide 10mg
+    'RT20'    : (  75.00,   280.00),   # Retatrutide 20mg
+    'RT30'    : ( 100.00,   370.00),   # Retatrutide 30mg
+    'RT60'    : ( 150.00,   565.00),   # Retatrutide 60mg
+    'SK10'    : (  40.00,   155.00),   # Selank 10mg
+    'SM10'    : (  30.00,   185.00),   # Semaglutide 10mg
+    'SM20'    : (  50.00,   250.00),   # Semaglutide 20mg
+    'SM30'    : (  60.00,   300.00),   # Semaglutide 30mg
+    'TR10'    : (  36.00,   185.00),   # Tirzepatide 10mg
+    'TR20'    : (  45.00,   275.00),   # Tirzepatide 20mg
+    'TR30'    : (  55.00,   275.00),   # Tirzepatide 30mg
+    'TSM10'   : (  55.00,   275.00),   # Tesamorelin 10mg
+    'XA10'    : (  40.00,   155.00),   # Semax 10mg
+}
+
+
+# Jordan, 2026-11-29: "Keep the same single vial price" and move each US kit to the
+# midpoint of the US and China kit prices in his table, rounded UP to the next $5
+# ("round to the nearest 5 dollars. Always round up"). TB-500 10mg kept at $250 (his table's
+# China price for it was not ours); Tesamorelin's midpoint equalled its price. Three kits
+# went UP because his table's US column was not today's price for them (TR10, TR20, SM10)
+# — confirmed with him before the change. (sku, old kit, new kit)
+US_PRICE_MOVES_2026_11_29: list[tuple[str, float, float]] = [
+    ('BB20'   ,  400.00,  295.00),
+    ('BC10'   ,  225.00,  155.00),
+    ('CP10'   ,  325.00,  230.00),
+    ('CU100'  ,  250.00,  175.00),
+    ('GLOW70' ,  350.00,  265.00),
+    ('KLOW'   ,  400.00,  310.00),
+    ('MS10'   ,  200.00,  150.00),
+    ('NJ1000' ,  375.00,  230.00),
+    ('P41'    ,  200.00,  140.00),
+    ('RT10'   ,  250.00,  175.00),
+    ('RT20'   ,  375.00,  280.00),
+    ('RT30'   ,  500.00,  370.00),
+    ('RT60'   ,  750.00,  565.00),
+    ('SK10'   ,  200.00,  155.00),
+    ('SM10'   ,  150.00,  185.00),
+    ('TR10'   ,  180.00,  185.00),
+    ('TR20'   ,  225.00,  275.00),
+    ('XA10'   ,  200.00,  155.00),
+]
+
+# Added to the US list the same day (already China SKUs): vial $70 / $40 / $40, i.e. his
+# table's US kit / 5 like every other US vial; kits at the rounded midpoints.
+US_ADDED_SKUS_2026_11_29 = ['MS20', '5AM10', 'DS5']
 
 
 def _sheet():
@@ -1044,7 +1116,32 @@ def test_the_us_warehouse_is_a_subset_of_the_catalog():
     """A US row that resolves to no SKU would be unfulfillable. The generator
     refuses to emit one, and this is the standing check that it stayed true."""
     assert set(US_BASELINE) <= set(BASELINE)
-    assert len(US_BASELINE) == 30
+    assert len(US_BASELINE) == 33
+
+
+def test_every_us_price_move_is_accounted_for():
+    """The 2026-11-29 US move is enumerated: every kit that differs from the old
+    snapshot is in the log with both numbers, no single-vial price moved, and the
+    only new SKUs are the three logged ones."""
+    logged = {sku: (old, new) for sku, old, new in US_PRICE_MOVES_2026_11_29}
+    for sku, (vial, kit) in US_BASELINE.items():
+        if sku in US_ADDED_SKUS_2026_11_29:
+            continue
+        old_vial, old_kit = US_BASELINE_2026_09_03[sku]
+        assert vial == old_vial, f"{sku}: single-vial price moved ({old_vial} -> {vial})"
+        if kit != old_kit:
+            assert logged.get(sku) == (old_kit, kit), f"{sku}: kit {old_kit} -> {kit} not logged"
+    assert set(logged) <= set(US_BASELINE_2026_09_03)
+    assert set(US_BASELINE) - set(US_BASELINE_2026_09_03) == set(US_ADDED_SKUS_2026_11_29)
+    assert set(US_BASELINE_2026_09_03) <= set(US_BASELINE)          # nothing dropped
+
+
+def test_us_kits_are_whole_multiples_of_five_and_cheaper_than_ten_vials():
+    for sku in US_PRICE_MOVES_2026_11_29:
+        kit = US_BASELINE[sku[0]][1]
+        assert kit % 5 == 0, sku
+    for sku, (vial, kit) in US_BASELINE.items():
+        assert kit <= vial * 10, f"{sku}: a kit of ten costs more than ten single vials"
 
 
 def test_removed_skus_are_really_gone():
