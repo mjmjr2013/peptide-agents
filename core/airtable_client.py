@@ -264,7 +264,7 @@ class AirtableClient:
         code change; until then `_warehouse_field_ok` stays False after the first
         miss so we do not pay a failed request per order.
         """
-        summary = ", ".join(f"{int(i['kits'])}x {i['product']} {i['spec']}".strip() for i in items)
+        summary = ", ".join(self._line_summary(i) for i in items)
         fields = {
             "order_ref": order_ref,
             "lead_id": [lead_id],
@@ -306,8 +306,10 @@ class AirtableClient:
         if order is None:
             order = self.orders.create(fields)
         for it in items:
+            vials = int(it.get("vials") or 0)
             item_fields = {
-                "item": f"{order_ref} · {it['product']} {it['spec']}".strip(),
+                "item": f"{order_ref} · {it['product']} {it['spec']}".strip()
+                        + (f" · {vials} single vial{'s' if vials != 1 else ''}" if vials else ""),
                 "Order": [order["id"]],
                 "product": it["product"],
                 "spec": it.get("spec", ""),
@@ -315,8 +317,17 @@ class AirtableClient:
                 "supplier_sku": it.get("sku") or "",
                 "line_total": it.get("line_total") or 0,
             }
+            if vials:
+                item_fields["vials"] = vials
             self._create_order_item(item_fields, it.get("sku") or "", warehouse)
         return order
+
+    @staticmethod
+    def _line_summary(i: dict) -> str:
+        vials = int(i.get("vials") or 0)
+        if vials:
+            return f"{vials} single vial{'s' if vials != 1 else ''} {i['product']} {i['spec']}".strip()
+        return f"{int(i['kits'])}x {i['product']} {i['spec']}".strip()
 
     def _create_order_item(self, fields: dict, sku: str, warehouse: str) -> dict:
         """One Order Items row, with the released lot(s) it will be filled from.
@@ -336,16 +347,35 @@ class AirtableClient:
                 print(f"[Airtable] lot lookup failed for {sku}: {e!r}")
         if lots and self._lot_field_ok:
             try:
-                return self.order_items.create({**fields, "lot": ", ".join(lots)})
+                return self._create_item_row({**fields, "lot": ", ".join(lots)})
             except Exception as e:
                 if "UNKNOWN_FIELD_NAME" not in str(e):
                     raise
                 self._lot_field_ok = False
                 print("[Airtable] Order Items has no 'lot' field — run "
                       "tools/create_lots_table.py. Continuing without it.")
-        return self.order_items.create(fields)
+        return self._create_item_row(fields)
+
+    def _create_item_row(self, fields: dict) -> dict:
+        """Create one Order Items row; a `vials` count (website single vials, §48) is
+        dropped once, loudly, if the column does not exist — the line's text still says
+        how many vials, and the order is never lost over a column."""
+        if "vials" in fields and not self._vials_field_ok:
+            fields = {k: v for k, v in fields.items() if k != "vials"}
+        try:
+            return self.order_items.create(fields)
+        except Exception as e:
+            text = str(e)
+            if "vials" not in fields or "UNKNOWN_FIELD_NAME" not in text or "vials" not in text:
+                raise
+            self._vials_field_ok = False
+            print("[Airtable] Order Items has no 'vials' field — run "
+                  "tools/add_web_order_fields.py. Continuing without it (the item text "
+                  "still names the vial count).")
+            return self.order_items.create({k: v for k, v in fields.items() if k != "vials"})
 
     _lot_field_ok = True
+    _vials_field_ok = True
 
     # Flipped False the first time Airtable says the column does not exist, so
     # the retry above happens once per process rather than once per order.
@@ -516,6 +546,22 @@ class AirtableClient:
         if not include_legacy:
             clauses.append(self._NOT_LEGACY)
         return self.orders.all(formula=f"AND({','.join(clauses)})")
+
+    def vials_field_missing(self) -> bool:
+        """True if the Order Items table has no `vials` column (single vials, §48/§49).
+
+        A READ of that one field on one record — an unknown field name 422s and names
+        itself — never the schema API and never a probe by writing, for the reasons
+        payout_fields_missing below gives. WhatsApp Lily asks before taking a single-vial
+        order: written without the column, the line would be "0 kits" to everyone."""
+        try:
+            self.order_items.all(fields=["vials"], max_records=1)
+        except Exception as e:
+            text = str(e)
+            if "UNKNOWN_FIELD_NAME" in text or "Unknown field name" in text:
+                return True
+            raise RuntimeError(f"could not check Order Items for vials: {e}") from e
+        return False
 
     # ── Warehouse payouts (HANDOFF §32) ────────────────────────────────────
     # Four fields on Orders carry the whole payout ledger. They must be created

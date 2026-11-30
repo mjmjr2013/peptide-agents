@@ -35,3 +35,20 @@ def _stock_counting_off_by_default(monkeypatch):
     yield
     inventory._schema.update(ok=False, checked_at=0.0, missing=[])
     assert not calls, "a test reached live Airtable (core.inventory._missing_fields)"
+
+
+@pytest.fixture(autouse=True)
+def _vials_column_present_by_default(monkeypatch):
+    """WhatsApp Lily asks live Airtable whether Order Items has its `vials` column before
+    she takes a single-vial order (HANDOFF §49). Under test the column is there; a test
+    that needs it missing says so (tests/test_whatsapp_vials.py). No test may reach live
+    Airtable through the check."""
+    from core.airtable_client import airtable
+    from agents import messaging_agent as ma
+    calls = []
+    monkeypatch.setattr(airtable, "vials_field_missing", lambda: calls.append(1) or False)
+    monkeypatch.setattr(airtable, "_vials_field_ok", True, raising=False)
+    monkeypatch.setitem(ma._vials_column, "ok", True)
+    monkeypatch.setitem(ma._vials_column, "checked_at", 0.0)
+    yield
+    assert not calls, "a test reached live Airtable (airtable.vials_field_missing)"

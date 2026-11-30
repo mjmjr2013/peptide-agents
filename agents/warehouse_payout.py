@@ -115,8 +115,27 @@ def _order_items(order: dict) -> tuple[list[dict], list[str]]:
             # as though nothing were wrong.
             problems.append(f"{name}: kits is not a number ({f.get('kits')!r})")
             continue
+        try:
+            vials = int(float(f.get("vials") or 0))
+        except (TypeError, ValueError):
+            problems.append(f"{name}: vials is not a number ({f.get('vials')!r})")
+            continue
+        spec = str(f.get("spec", "") or "")
+        if vials > 0:
+            # Single vials (US, HANDOFF §48/§49) are written as kits 0 + vials n, and
+            # the box count is built from kits, so a vial-only order would price at
+            # 0 boxes and be claimed as paid at $0. Fail closed, toward not paying:
+            # the order is listed for a human instead. The line is not passed on as
+            # a kit line either — tools/send_sticker_list reads these rows, and single
+            # vials come off US shelf stock that arrived already labelled (§33i
+            # printed USSTOCK26's), so they need no new label. §49.
+            problems.append(f"{name} {spec}: {vials} single vial{'s' if vials != 1 else ''} — "
+                            "single vials are not in the automatic box count; pay this "
+                            "order by hand")
+            if kits <= 0:
+                continue
         out.append({"sku": str(sku or ""), "product": name,
-                    "spec": str(f.get("spec", "") or ""), "kits": kits})
+                    "spec": spec, "kits": kits})
     return out, problems
 
 

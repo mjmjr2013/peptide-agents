@@ -228,7 +228,7 @@ UNLISTED_SKUS = sorted(set(_PRICE_ROWS) - LAYOUT_SKUS)
 import re as _re
 
 
-from core.aliases import canon as _canon_product
+from core.aliases import canon as _canon_product, split_dose as _split_dose
 
 
 def _norm_product(s: str) -> str:
@@ -281,8 +281,14 @@ _SKU_INDEX = _build_sku_index()
 
 
 def get_sku(product: str, spec: str = "") -> str | None:
-    """The catalog SKU (Cat. No.) for a product/spec, for the supplier order."""
-    return _SKU_INDEX.get((_norm_product(product), _norm_dose(spec)))
+    """The catalog SKU (Cat. No.) for a product/spec, for the supplier order.
+
+    A strength written inside the product name ("Retatrutide 10mg" — how the US sheet
+    labels its rows, so how Lily writes them) is taken out of the name, and is the spec
+    when none is given (HANDOFF §49). Before, such a line got no SKU at all."""
+    name, dose_in_name = _split_dose(product)
+    return _SKU_INDEX.get((_norm_product(name),
+                           _norm_dose(spec if (spec or "").strip() else dose_in_name)))
 
 
 def generate_price_list_image(lang: str = "en") -> Path:

@@ -37,6 +37,16 @@ def _sticker(row: dict) -> str:
             'do not label &mdash; ask Jordan</div>')
 
 
+def _count(kits: int, vials: int = 0) -> str:
+    """"3 kits", "2 kits + 4 single vials", "4 single vials" (website orders, §48)."""
+    parts = []
+    if kits or not vials:
+        parts.append(f'{kits} kit{"s" if kits != 1 else ""}')
+    if vials:
+        parts.append(f'{vials} single vial{"s" if vials != 1 else ""}')
+    return " + ".join(parts)
+
+
 def _sku_rows(pkg: dict) -> str:
     """A real table, laid out like the sheet Daniel produced and the crew already
     reads: SKU, product, size, quantity — and the sticker on the RIGHT, which is
@@ -44,6 +54,8 @@ def _sku_rows(pkg: dict) -> str:
     body = []
     for r in pkg["rows"]:
         kits = r["kits"]
+        if r.get("vials"):           # single vials (website orders, HANDOFF §48)
+            kits = f'{r["vials"]} vial{"s" if r["vials"] != 1 else ""}'
         body.append(
             '<tr>'
             f'<td class="c-sku">{escape(r["sku"])}'
@@ -96,7 +108,7 @@ def _package(view: dict, pkg: dict, token: str, mode: str) -> str:
     water = ('' if pkg["capped"]
              else ' <span class="nocap">water only &mdash; ships whole</span>')
     head = (f'<div class="pkghead">PACKAGE {pkg["index"]} of {pkg["of"]} '
-            f'&mdash; {pkg["kits"]} kit{"s" if pkg["kits"] != 1 else ""} '
+            f'&mdash; {_count(pkg["kits"], pkg.get("vials") or 0)} '
             f'&mdash; {pkg["gross_g"] / 1000:.2f} kg{water}</div>')
     action = (_tracking_form(view, pkg, token) if mode == TAB_LABEL
               else _photo_form(view, pkg, token))
@@ -216,7 +228,7 @@ def _card(view: dict, mode: str, token: str, extra: str = "") -> str:
         f'{_age_badge(view)}'
         f'{_ship_badge(view)}'
         f'<span class="meta">{n} package{"s" if n != 1 else ""} &middot; '
-        f'{view["kits"]} kit{"s" if view["kits"] != 1 else ""}</span>'
+        f'{_count(view["kits"], view.get("vials") or 0)}</span>'
         f'{pill}</summary><div class="body">'
         f'<div class="addr">{shipto}{escape(view["address"])}{phone}</div>'
         f'{extra}{packages}</div></details>')

@@ -54,6 +54,9 @@ _ALIAS_GROUPS: list[tuple[str, list[str]]] = [
         "CJC+Ipa Blend",             # price sheet (CP10)
         "CJC-1295 + Ipamorelin",     # COA page
         "CJC+Ipamorelin", "CJC/Ipamorelin Blend",
+        # The US price sheet's label — and so Lily's US catalog (HANDOFF §49). Without it
+        # this spelling plus "10mg" resolved to CND10, plain CJC-1295, a different product.
+        "CJC-1295 (No DAC) / Ipamorelin",
     ]),
     ("MIC (Lipo-C+B12)", [
         "MIC (Lipo+B12)",            # price sheet (MIC10)
@@ -70,6 +73,10 @@ _ALIAS_GROUPS: list[tuple[str, list[str]]] = [
         "BPC-157 + TB-500 (Wolverine)",   # coa.html
         "BPC-157 + TB-500", "BPC+TB", "BPC/TB Blend",
         "Wolverine",                      # customer shorthand
+        # The US price sheet's label — and so Lily's US catalog (HANDOFF §49). Without it
+        # this spelling plus "10mg" matched BPC-157 on a substring and priced Wolverine
+        # (BB10, $275 a kit) as BPC-157 10mg (BC10, $155): the wrong product, undercharged.
+        "Wolverine (BPC-157/TB-500)",
     ]),
     ("Melanotan II", [
         "Melanotan II (MT2)",             # coa.html
@@ -84,6 +91,12 @@ _ALIAS_GROUPS: list[tuple[str, list[str]]] = [
     ]),
     ("5-Amino/MQ", [
         "5-Amino 1MQ", "5-Amino-1MQ", "5 Amino 1MQ", "5A1MQ", "5-Amino1MQ",
+    ]),
+    # The website and our stickers call Retatrutide "GLP-3 RT" (HANDOFF §30c, §49). A website
+    # cart handed to Lily on WhatsApp names it that way, and it resolved to nothing — so a
+    # line Lily copied from the cart would have been refused as unpriced.
+    ("Retatrutide", [
+        "GLP-3 RT",
     ]),
     # Sermorelin acetate IS sermorelin — acetate is just the salt form it ships
     # as. The separate "Sermorelin Acetate" cost rows were a stale second quote
@@ -118,6 +131,30 @@ def canon(product: str) -> str:
     """
     s = _strip(product)
     return _CANON.get(s, s)
+
+
+# A strength written INSIDE a product name: "Retatrutide 10mg", "Wolverine (BPC-157/TB-500)
+# 10mg total". The US price sheet labels its rows that way, so Lily's US catalog does too,
+# and she copies the label into line_items. No catalog name, sheet name or alias contains
+# a strength (tests/test_whatsapp_vials.py checks), so taking it out can only help a match.
+# The digits must start a word, so "PT-141", "5-Amino-1MQ" and "MIC (Lipo-C+B12)" are names.
+_DOSE_IN_NAME = re.compile(r"\b(\d+(?:\.\d+)?)\s*(mg|ml|iu|mcg|g)\b(?:\s*total)?", re.I)
+
+
+def split_dose(product: str) -> tuple[str, str]:
+    """('Wolverine (BPC-157/TB-500)', '10mg') from 'Wolverine (BPC-157/TB-500) 10mg total'.
+
+    WHY (HANDOFF §49). With the strength left in, the name matched no product exactly and
+    the substring fallback picked a COMPONENT: the Wolverine label resolved to BPC-157 and
+    the CJC/Ipamorelin label to plain CJC-1295 — another product at another price. Returns
+    the name with the strength removed and the strength as '10mg' ('' if there was none).
+    """
+    text = product or ""
+    m = _DOSE_IN_NAME.search(text)
+    if not m:
+        return text, ""
+    name = (text[:m.start()] + " " + text[m.end():]).strip()
+    return (name or text), f"{float(m.group(1)):g}{m.group(2).lower()}"
 
 
 def known_aliases() -> dict[str, str]:

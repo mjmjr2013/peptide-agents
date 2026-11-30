@@ -100,14 +100,37 @@ def _address(f: dict) -> str:
 
 def _order_items(order: dict, fetch_items) -> list[dict]:
     """Airtable order items → the shape core.shipping speaks."""
+    return _kit_lines(fetch_items(order))
+
+
+def _kit_lines(records) -> list[dict]:
     out = []
-    for it in fetch_items(order):
+    for it in records:
         f = it.get("fields", {})
         kits = int(f.get("kits") or 0)
         if kits <= 0:
             continue
         out.append({"sku": f.get("supplier_sku") or "", "product": f.get("product", ""),
                     "spec": f.get("spec", ""), "kits": kits, "lot": f.get("lot") or ""})
+    return out
+
+
+def _vial_lines(records) -> list[dict]:
+    """Single vials — website card orders (HANDOFF §48) write a line as `kits` 0 plus a
+    `vials` count. The kit-based package split never sees them (a kit is the packing
+    unit), so without this they would vanish from the page the crew packs from."""
+    out = []
+    for it in records:
+        f = it.get("fields", {})
+        try:
+            kits = int(f.get("kits") or 0)
+            vials = int(float(f.get("vials") or 0))
+        except (TypeError, ValueError):
+            continue
+        if kits > 0 or vials <= 0:
+            continue
+        out.append({"sku": f.get("supplier_sku") or "", "product": f.get("product", ""),
+                    "spec": f.get("spec", ""), "vials": vials, "lot": f.get("lot") or ""})
     return out
 
 
@@ -474,7 +497,9 @@ def order_view(order: dict, fetch_items) -> dict:
     sticker image the workbook embeds — one source, two renderings.
     """
     f = order.get("fields", {})
-    items = _order_items(order, fetch_items)
+    records = list(fetch_items(order))          # one read, for kits and single vials
+    items = _kit_lines(records)
+    loose = _vial_lines(records)
     try:
         packages = shipping.split_packages(items)
     except Exception as e:
@@ -484,11 +509,11 @@ def order_view(order: dict, fetch_items) -> dict:
     # Released lot(s) recorded on each order item when the order was taken
     # (HANDOFF §39), so the crew packs from the lot the order was sold against.
     lot_by_sku = {}
-    for i in items:
+    for i in items + loose:
         if i.get("lot") and i.get("sku"):
             lot_by_sku[i["sku"].upper()] = i["lot"]
 
-    def row(sku, product, spec, kits):
+    def row(sku, product, spec, kits, vials=0):
         item = catalog.get(sku) if sku else None
         if item is None:
             item = catalog.find(product, spec)
@@ -498,6 +523,7 @@ def order_view(order: dict, fetch_items) -> dict:
             "label_text": _label_text(item, {"product": product, "spec": spec}),
             "strength": _strength_of(item, spec or (item.spec if item else "")),
             "kits": kits,
+            "vials": vials,
             "label_url": (f"/static/labels/{path.name}" if path else None),
             "lot": lot_by_sku.get((item.sku if item else (sku or "")).upper(), ""),
         }
@@ -519,6 +545,14 @@ def order_view(order: dict, fetch_items) -> dict:
             "gross_g": 0.0, "capped": True,
             "rows": [row(i["sku"], i["product"], i["spec"], i["kits"]) for i in items],
         })
+    if loose:
+        # Single vials travel in the first package (they weigh a few grams); an order of
+        # nothing but vials is one package.
+        vial_rows = [row(v["sku"], v["product"], v["spec"], 0, v["vials"]) for v in loose]
+        if not views:
+            views.append({"index": 1, "of": 1, "kits": 0, "gross_g": 0.0, "capped": True, "rows": []})
+        views[0]["rows"] += vial_rows
+        views[0]["vials"] = sum(v["vials"] for v in loose)
 
     ordered_at, date_source = order_date(order)
     tracking = parse_tracking(f.get("tracking_number", ""))
@@ -535,6 +569,7 @@ def order_view(order: dict, fetch_items) -> dict:
         # before 2026-11-29 and on deal orders.
         "shipping": (f.get("shipping") or "").strip().lower(),
         "kits": sum(p["kits"] for p in views),
+        "vials": sum(v["vials"] for v in loose),
         "ordered_at": ordered_at,
         "ordered_label": pretty_date(ordered_at),
         "date_source": date_source,

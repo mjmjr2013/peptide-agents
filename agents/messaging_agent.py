@@ -9,6 +9,7 @@ import re
 import time
 import secrets
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from twilio.rest import Client as TwilioClient
 from twilio.twiml.messaging_response import MessagingResponse
@@ -20,7 +21,8 @@ from core.airtable_client import airtable, TxAlreadyUsed
 # reference — they read as if the escalation threshold lived in core/pricing.py
 # when it was really prose in the prompt, which is its own kind of bug.
 from core.pricing import (
-    get_catalog_text, get_price_list_messages, get_price, tier_for_kits, cost_of,
+    get_catalog_text, get_price_list_messages, tier_for_kits,
+    sku_for, price_for_sku, vial_price_for_sku, cost_for_sku,
     WAREHOUSE_CHINA, WAREHOUSE_US, WAREHOUSES, DEFAULT_WAREHOUSE,
 )
 from core.price_image import get_sku
@@ -117,10 +119,61 @@ THIS BUYER HAS AN APPROVED INTERNAL PRICE CODE — this overrides the pricing an
 """
 
 
+_SITE_CATALOG = Path(__file__).resolve().parent.parent / "website" / "src" / "data" / "catalog.json"
+_site_names_cache: list[tuple[str, str]] | None = None
+
+
+def _website_names() -> list[tuple[str, str]]:
+    """(website name, US sheet name) for every US product the website calls something else.
+
+    WHY (HANDOFF §49). The website's cart is handed to Lily as a pre-filled WhatsApp message
+    that names each line the way the SITE does — "GLP-3 RT 10 mg", "Wolverine 10 mg" — and
+    her catalog uses the sheet's names. Probed with the real model before this existed, she
+    stopped a website order to ask whether "GLP-3 RT" meant Retatrutide. Read from the site's
+    own catalog.json (tests/test_site_catalog.py keeps it in step with the sheet); if the file
+    cannot be read the section is simply left out — the sheet names still work.
+    """
+    global _site_names_cache
+    if _site_names_cache is not None:
+        return _site_names_cache
+    from core.price_sheets import US_ROWS
+    sheet = {sku: label for sku, label, _vial, _kit in US_ROWS}
+
+    def norm(s: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+    out: list[tuple[str, str]] = []
+    try:
+        data = json.loads(_SITE_CATALOG.read_text())
+        for p in data.get("products", []):
+            for v in p.get("variants", []):
+                label = sheet.get(v.get("sku"))
+                site = f"{p.get('name', '')} {v.get('strength', '')}".strip()
+                if label and site and norm(site) != norm(label):
+                    out.append((site, label))
+    except Exception as e:
+        print(f"[MessagingAgent] website catalog unreadable ({e!r}) — no website names in the prompt")
+    _site_names_cache = out
+    return out
+
+
+def _website_names_section() -> str:
+    names = _website_names()
+    if not names:
+        return ""
+    return ("WEBSITE ORDERS — buyers who check out on our website send their cart here as a "
+            "message. The website calls some products by other names; each one below is the SAME "
+            "product as the catalog name after \"=\". Use the catalog name in line_items:\n"
+            + "\n".join(f"- {site} = {label}" for site, label in names) + "\n\n")
+
+
 def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = False) -> str:
     # Only SKUs with a released, tested lot at this warehouse are shown (HANDOFF §39).
     catalog = get_catalog_text(warehouse, at_cost=at_cost,
                                available=stock.available_skus(warehouse))
+    names = _website_names_section() if warehouse == WAREHOUSE_US else ""
+    if names:
+        catalog += "\n\n" + names.rstrip()
     media_catalog = get_media_catalog_text()
     proof_section = (
         "PROOF / LEGITIMACY MEDIA — you can send real photos/videos of our operation:\n"
@@ -294,8 +347,9 @@ PRICING RULES:
   kit drops from $95 to $66." Quote real numbers from the catalog below.
 - US WAREHOUSE prices are FLAT. One price at any quantity — no 25-kit or 100-kit
   break. The US warehouse is also the only place we sell single vials; China is
-  full kits only. If a US buyer wants volume pricing, tell them the tiers are on the
-  China side and offer to quote it.
+  full kits only. A single vial costs the "Per vial" price in the US catalog and a
+  kit of 10 the "Per kit" price — quote the one the buyer asked for. If a US buyer
+  wants volume pricing, tell them the tiers are on the China side and offer to quote it.
 - Never reveal our cost.
 - A price you cannot find in the catalog below does not exist. Never invent one,
   never estimate, never carry a price over from the other warehouse.
@@ -317,7 +371,8 @@ UNDERSTANDING PRODUCT REQUESTS — read carefully, customers describe peptides l
   is the CJC+Ipamorelin Blend — do NOT quote CJC-1295 and Ipamorelin as two separate lines, and
   do NOT confuse it with plain "CJC-1295 (no DAC)" or plain "Ipamorelin". If they say the blend
   should be "no dac", that is fine — it is the no-DAC blend; just note "no DAC" in the spec.
-- Specs are per-vial mg and we sell by the kit (10 vials). "5mg/5mg, 10mg total" describes the
+- Specs are per-vial mg. China sells only kits (10 vials); the US warehouse sells kits AND
+  single vials. "5mg/5mg, 10mg total" describes the
   blend strength — match it to the closest catalog spec and confirm, e.g. "CJC+Ipamorelin Blend
   10mg, no DAC — how many kits, dear?".
 - If a request is ambiguous or you are unsure which exact product they mean, ASK a short
@@ -379,7 +434,8 @@ FLOW:
    here 😊 what can I get for you?"). Never mention any sale, promo, or discount in a greeting.
 2. If they want prices / the price list / the catalog (even a one-word "prices"),
    use action "send_price_list" with an EMPTY reply_message — no text at all
-3. If they ask about a specific named product, quote the list price per kit and total directly
+3. If they ask about a specific named product, quote the list price per kit (from the US
+   warehouse, per vial too when they want single vials) and total directly
 4. If they push back on price, do NOT negotiate. The price is fixed. Say so warmly and
    offer the thing that does move it: more kits (China only) — name the next breakpoint
    and the price it gets them.
@@ -392,8 +448,9 @@ FLOW:
    Do NOT give any wallet address or amount yourself — once they pick a coin and the
    order is agreed, use action "place" and the SYSTEM sends the exact amount and address.
 7. Use action "place" only when ALL items, shipping, and coin are agreed. Fill line_items
-   (each product, spec, quantity_kits, and the agreed unit_price per kit), shipping, and
-   coin. Keep reply_message short or empty — the system sends payment instructions next,
+   (each product, spec, quantity_kits — or quantity_vials for single vials — and the
+   unit_price per kit or per vial), shipping, and coin. Keep reply_message short or empty —
+   the system sends payment instructions next,
    then verifies payment on-chain and collects the shipping address.
 
 NOTE: state the shipping fee and final total (products + shipping) in your replies as you
@@ -405,12 +462,23 @@ vials (US only), or by asking for something only one of them carries. Set it on 
 after that, not just the turn they chose. Leave it null only while you genuinely do not
 know. It decides their prices and their shipping, so getting it wrong costs real money.
 
+SINGLE VIALS — US warehouse only:
+- Whole kits go in "quantity_kits", single vials in "quantity_vials" — one unit per line. A
+  buyer taking 1 kit AND 3 single vials of the same product is TWO lines: one with
+  quantity_kits 1, one with quantity_vials 3. Never write part of a kit: 3 single vials is
+  quantity_vials 3, never quantity_kits 0.3.
+- "unit_price" is the per-vial price on a vial line and the per-kit price on a kit line.
+- A website order message lists each line as "kit of 10 × N" (N kits) or "single vial × N"
+  (N single vials). Keep exactly what it lists.
+- China never sells single vials. If a China buyer asks for one, say so warmly and offer a kit
+  from China or single vials from the US warehouse.
+
 Keep replies short and choppy — this is WhatsApp, and you are a warm Chinese lady speaking
 simple English. Use plenty of "dear".
 
 PRICES ARE WHOLE DOLLARS — NO DECIMALS. The CATALOG above shows the exact prices the customer
 sees on the price list we send them. Quote those EXACT numbers — they are whole dollars (e.g.
-"$95", never "$94.82"). Per-kit prices, totals, and shipping are all whole dollars. Never quote
+"$95", never "$94.82"). Per-kit and per-vial prices, totals, and shipping are all whole dollars. Never quote
 a price with cents. There is nothing to negotiate down to — quote the catalog number as it is.
 THINK BEFORE YOU REPLY:
 - The JSON's FIRST field is "thinking" — a short PRIVATE scratchpad. It is NEVER sent to the
@@ -431,12 +499,15 @@ If you agree on a CHANGED order or total, use action
 new amount. If nothing changes, remind them warmly of the existing total and that you're
 ready when they are; do NOT invent new amounts in text without action "place".
 
+LINE ITEMS: "product" is the product name WITHOUT its strength, and "spec" is the strength —
+{{"product": "Retatrutide", "spec": "10mg"}}, never {{"product": "Retatrutide 10mg"}}.
+
 Always end with a JSON block (fill "thinking" FIRST, then the rest):
 {{
   "thinking": "private reasoning — never shown to the customer",
   "action": "collect" | "confirm" | "place" | "send_price_list" | "send_media" | "invalid",
   "warehouse": "china" | "us" | null,
-  "line_items": [{{"product": "...", "spec": "...", "quantity_kits": 0, "unit_price": 0}}],
+  "line_items": [{{"product": "...", "spec": "...", "quantity_kits": 0, "quantity_vials": 0, "unit_price": 0}}],
   "shipping": "standard" | "expedited" | null,
   "coin": "USDT" | "BTC" | null,
   "media_key": "... (only for action send_media: the key of the asset to send)",
@@ -874,50 +945,170 @@ def _validate_line_items(line_items: list[dict],
     sheet price for our cost on every line. It changes the NUMBER only: the
     sheet lookup still decides whether the warehouse sells the SKU at all, so a
     China-only product is refused at the US warehouse exactly as before.
+
+    SINGLE VIALS (HANDOFF §49). The US warehouse sells single vials as well as kits,
+    and the price sheet, Lily's catalog and the website all offer them — but this
+    function used to know only `quantity_kits`, an integer: two vials of RT10 from a
+    website cart could only become 0 kits (dropped by `int(0.2)`) or 2 kits (charged
+    $350 instead of $100). A line now carries EITHER `quantity_kits` OR
+    `quantity_vials`; a vial line comes back as `kits` 0 + `vials` n, priced at the
+    sheet's per-vial price (at cost: our kit cost / 10, as the at-cost table shows).
+    China has no single vials, so a vial line there is refused like any other
+    unpriceable line. Vials never count toward the China tier (there are none there)
+    and the US has no tiers.
+
+    A QUANTITY THAT IS NOT A WHOLE NUMBER IS REFUSED, NEVER TRUNCATED. `int(float(x))`
+    turned 0.5 kits into nothing and 1.5 into one kit, silently, so the order went
+    through with less than the buyer agreed to. Lily is told never to write part of a
+    kit; if she does anyway, a human looks at it (the same manual route as an
+    unresolvable product). Blank, zero or negative still just means "no quantity".
     """
     warehouse = warehouse if warehouse in WAREHOUSES else DEFAULT_WAREHOUSE
 
     # Pass 1 — clean the lines and total the kits.
     clean: list[dict] = []
+    unpriced: list[dict] = []
     for li in line_items or []:
         product = (li.get("product") or "").strip()
         spec = (li.get("spec") or "").strip()
-        try:
-            kits = int(float(li.get("quantity_kits") or 0))
-        except (TypeError, ValueError):
-            kits = 0
-        if not product or kits <= 0:
+        if not product:
+            continue
+        kits = _whole_count(li.get("quantity_kits"))
+        vials = _whole_count(li.get("quantity_vials"))
+        if kits is None or vials is None:
+            print(f"[Guardrail] quantity is not a whole number: {product!r} spec={spec!r} "
+                  f"quantity_kits={li.get('quantity_kits')!r} "
+                  f"quantity_vials={li.get('quantity_vials')!r}")
+            unpriced.append({"product": product, "spec": spec, "kits": kits or 0,
+                             "vials": vials or 0,
+                             "reason": (f"quantity is not a whole number (quantity_kits="
+                                        f"{li.get('quantity_kits')!r}, quantity_vials="
+                                        f"{li.get('quantity_vials')!r})")})
+            continue
+        if kits <= 0 and vials <= 0:
             continue
         try:
             quoted = float(li.get("unit_price") or 0)
         except (TypeError, ValueError):
             quoted = 0.0
-        clean.append({"product": product, "spec": spec, "kits": kits, "quoted": quoted})
+        # One unit per line. A line carrying both is split in two; its single
+        # unit_price cannot belong to both halves, so neither is checked against it.
+        both = kits > 0 and vials > 0
+        if kits > 0:
+            clean.append({"product": product, "spec": spec, "kits": kits, "vials": 0,
+                          "quoted": 0.0 if both else quoted})
+        if vials > 0:
+            clean.append({"product": product, "spec": spec, "kits": 0, "vials": vials,
+                          "quoted": 0.0 if both else quoted})
 
     total_kits = sum(c["kits"] for c in clean)
 
     # Pass 2 — price every line at the tier that total earns.
-    items, corrected, unpriced = [], False, []
+    #
+    # ONE SKU PER LINE (HANDOFF §49): the line is priced as `sku` and recorded as `sku`.
+    # It used to be priced through pricing's matcher and recorded through price_image's,
+    # and the two read "Retatrutide 10mg" differently — priced as RT10, recorded with NO
+    # SKU, which the lot gate then refuses as out of stock. price_image's stricter answer
+    # is still asked, and if the two name different products the line is refused: we must
+    # never charge for one product and ship another.
+    items, corrected = [], False
     for c in clean:
-        product, spec, kits = c["product"], c["spec"], c["kits"]
-        sheet_pk = get_price(product, spec, total_kits, warehouse)
-        if sheet_pk is not None and at_cost:
-            sheet_pk = cost_of(product, spec)
-        if sheet_pk is None:
-            print(f"[Guardrail] UNPRICED line refused: {product!r} spec={spec!r} "
-                  f"kits={kits} warehouse={warehouse} at_cost={at_cost}")
-            unpriced.append({"product": product, "spec": spec, "kits": kits})
+        product, spec, kits, vials = c["product"], c["spec"], c["kits"], c["vials"]
+        sku = sku_for(product, spec)
+        strict = get_sku(product, spec)
+        if sku and strict and strict != sku:
+            print(f"[Guardrail] SKU disagreement refused: {product!r} spec={spec!r} "
+                  f"priced as {sku}, catalogued as {strict}")
+            unpriced.append({"product": product, "spec": spec, "kits": kits, "vials": vials,
+                             "reason": f"the catalogs disagree on which product this is "
+                                       f"({sku} or {strict})"})
             continue
-        if c["quoted"] > 0 and abs(c["quoted"] - sheet_pk) >= 0.01:
+        if vials:
+            sheet = vial_price_for_sku(sku) if (sku and warehouse == WAREHOUSE_US) else None
+            if sheet is not None and at_cost:
+                kit_cost = cost_for_sku(sku)
+                sheet = None if kit_cost is None else float(kit_cost) / stock.KIT_VIALS
+            count, per = vials, "vial"
+        else:
+            sheet = price_for_sku(sku, total_kits, warehouse) if sku else None
+            if sheet is not None and at_cost:
+                sheet = cost_for_sku(sku)
+            count, per = kits, "kit"
+        if sheet is None:
+            reason = ("single vials are sold only from the US warehouse"
+                      if vials and warehouse != WAREHOUSE_US else
+                      f"no {per} price on the {warehouse} sheet for this product")
+            print(f"[Guardrail] UNPRICED line refused: {product!r} spec={spec!r} "
+                  f"kits={kits} vials={vials} warehouse={warehouse} at_cost={at_cost}")
+            unpriced.append({"product": product, "spec": spec, "kits": kits,
+                             "vials": vials, "reason": reason})
+            continue
+        if c["quoted"] > 0 and abs(c["quoted"] - sheet) >= 0.01:
             print(f"[Guardrail] price corrected: {product!r} {spec!r} "
-                  f"quoted ${c['quoted']:.2f} -> sheet ${sheet_pk:.2f} "
+                  f"quoted ${c['quoted']:.2f} -> sheet ${sheet:.2f}/{per} "
                   f"({warehouse}, {total_kits} kits, {tier_for_kits(total_kits)})")
             corrected = True
-        unit = round(float(sheet_pk), 2)
-        items.append({"product": product, "spec": spec, "kits": kits, "unit_price": unit,
-                      "line_total": round(unit * kits, 2), "sku": get_sku(product, spec),
-                      "warehouse": warehouse})
+        unit = round(float(sheet), 2)
+        items.append({"product": product, "spec": spec, "kits": kits, "vials": vials,
+                      "unit_price": unit, "line_total": round(unit * count, 2),
+                      "sku": sku, "warehouse": warehouse})
     return items, corrected, unpriced
+
+
+def _whole_count(value) -> int | None:
+    """A quantity Lily wrote, as a whole number: 0 for blank, zero or negative (no
+    quantity — skipped, as always); None when it is not a whole number ("0.5", "two"),
+    which the caller refuses rather than truncate (see _validate_line_items)."""
+    if value is None or value == "" or isinstance(value, bool):
+        return 0
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(n) or math.isinf(n):
+        return None
+    if n <= 0:
+        return 0
+    return int(n) if n.is_integer() else None
+
+
+def _line_text(i: dict) -> str:
+    """'2x Retatrutide 10mg' for a kit line, '2 single vials Retatrutide 10mg' for a vial
+    line — the same words create_pending_order writes on the order (HANDOFF §48/§49)."""
+    vials = int(i.get("vials") or 0)
+    name = f"{i.get('product', '')} {i.get('spec', '')}".strip()
+    if vials:
+        return f"{vials} single vial{'s' if vials != 1 else ''} {name}".strip()
+    return f"{i.get('kits')}x {name}".strip()
+
+
+# Whether Airtable `Order Items` has its numeric `vials` column (HANDOFF §49). Found
+# once, it is trusted for the life of the process (and a write that later finds it gone
+# flips airtable._vials_field_ok). Missing, it is asked again after _VIALS_RECHECK_S, so
+# creating the field starts single-vial orders with no deploy. A failed read is not an
+# answer: it is retried on the next vial order.
+_vials_column = {"ok": False, "checked_at": 0.0}
+_VIALS_RECHECK_S = 600
+
+
+def _vials_column_ok() -> bool:
+    if not getattr(airtable, "_vials_field_ok", True):
+        return False
+    if _vials_column["ok"]:
+        return True
+    now = time.time()
+    if now - _vials_column["checked_at"] < _VIALS_RECHECK_S:
+        return False
+    try:
+        missing = airtable.vials_field_missing()
+    except Exception as e:
+        print(f"[MessagingAgent] could not check Order Items.vials: {e!r}")
+        return False
+    _vials_column.update(ok=not missing, checked_at=now)
+    if missing:
+        print("[MessagingAgent] Airtable Order Items has no 'vials' field — single-vial "
+              "orders go to a human until it exists (tools/add_order_item_vials_field.py).")
+    return not missing
 
 
 def _out_of_stock(items: list[dict], warehouse: str) -> list[dict]:
@@ -1131,18 +1322,29 @@ def _notify_operators(text: str) -> None:
             print(f"[Operator] Alert to {dest} failed: {e!r}")
 
 
+def _handoff_qty(quantity_kits, vials: int = 0) -> str:
+    """'3 kits' or '2 single vials' for an operator alert (HANDOFF §49)."""
+    if vials:
+        return f"{vials} single vial{'s' if vials != 1 else ''}"
+    return f"{quantity_kits} kits"
+
+
 def _enter_manual_mode(prospect_phone: str, product: str, spec: str,
-                       quantity_kits, conversation: list[dict]) -> None:
-    """Put a prospect under operator control and ping the operators with the ask."""
+                       quantity_kits, conversation: list[dict],
+                       vials: int = 0, reason: str = "") -> None:
+    """Put a prospect under operator control and ping the operators with the ask.
+    `reason` (why the line could not be taken automatically) goes in the alert."""
     set_stage(prospect_phone, "manual")
     _pending_handoffs[prospect_phone] = {
         "product": product, "spec": spec, "quantity_kits": quantity_kits,
+        "quantity_vials": vials,
     }
     last_user = next((m["content"] for m in reversed(conversation) if m.get("role") == "user"), "")
     item = (f"{product} {spec}".strip()) or "unspecified"
     summary = (
-        f"LARGE ORDER — {quantity_kits} kits {item}\n"
-        f"From {prospect_phone}\n"
+        f"LARGE ORDER — {_handoff_qty(quantity_kits, vials)} {item}\n"
+        + (f"Why it needs you: {reason}\n" if reason else "")
+        + f"From {prospect_phone}\n"
         f"They said: \"{last_user}\"\n\n"
         f"Reply here with the price/answer and I'll relay it (auto-phrased). "
         f"'say: <text>' to send verbatim. 'release {_short(prospect_phone)}' to hand back to auto."
@@ -1185,7 +1387,8 @@ def _handle_operator(operator_phone: str, body: str) -> str:
         lines = []
         for p, d in _pending_handoffs.items():
             item = f"{d.get('product','')} {d.get('spec','')}".strip() or "unspecified"
-            lines.append(f"  {_short(p)} — {d.get('quantity_kits')} kits {item}")
+            lines.append(f"  {_short(p)} — "
+                         f"{_handoff_qty(d.get('quantity_kits'), d.get('quantity_vials') or 0)} {item}")
         return "Large orders waiting:\n" + "\n".join(lines)
 
     # release a prospect back to the auto-agent
@@ -2053,14 +2256,9 @@ def _handle_qualifying(phone: str, conversation: list[dict], existing_lead: dict
     buyer_type = action_data.get("buyer_type")
     notes = action_data.get("notes", "")
 
-    # A warehouse the model reports is sticky from here on. Only ever accept a
-    # value we know: an unrecognised string must not become a KeyError two
-    # functions later, and must not silently blank an earlier valid choice.
-    chosen = (action_data.get("warehouse") or "").strip().lower()
-    if chosen in WAREHOUSES and chosen != warehouse:
-        print(f"[MessagingAgent] {phone} warehouse -> {chosen}")
-        set_warehouse(phone, chosen)
-        warehouse = chosen
+    # (The warehouse a reply reports is applied in _handle_ordering — HANDOFF §49. It
+    # used to be read only here, where `warehouse` was never defined and which inbound
+    # leads never reach, so the US warehouse was never selected.)
 
     if action == "qualify":
         lead = _upsert_lead(phone, name, buyer_type, notes, existing_lead, "Qualified")
@@ -2073,6 +2271,19 @@ def _handle_qualifying(phone: str, conversation: list[dict], existing_lead: dict
             airtable.update_lead_status(existing_lead["id"], "Dead", notes=notes)
 
     return reply
+
+
+def _ask_order_model(warehouse: str, at_cost: bool, buyer_context: str,
+                     conversation: list[dict]) -> dict:
+    """One ordering turn from the model, with the prompt built for `warehouse`."""
+    # Generous ceiling: adaptive thinking tokens + a long multi-item order JSON must
+    # both fit, or the line_items list gets truncated and products silently drop.
+    response = claude.create(
+        system=_build_order_prompt(warehouse, at_cost=at_cost) + buyer_context,
+        messages=conversation,
+        max_tokens=2048,
+    )
+    return _parse_json(_extract_text(response))
 
 
 def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict | None) -> str:
@@ -2096,16 +2307,25 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
     at_cost_code = get_at_cost_code(phone, existing_lead)
     at_cost = bool(at_cost_code)
 
-    # Generous ceiling: adaptive thinking tokens + a long multi-item order JSON must
-    # both fit, or the line_items list gets truncated and products silently drop.
-    response = claude.create(
-        system=_build_order_prompt(warehouse, at_cost=at_cost) + buyer_context,
-        messages=conversation,
-        max_tokens=2048,
-    )
+    action_data = _ask_order_model(warehouse, at_cost, buyer_context, conversation)
 
-    response_text = _extract_text(response)
-    action_data = _parse_json(response_text)
+    # THE BUYER'S WAREHOUSE (HANDOFF §49). The model reports it on every reply (the
+    # WAREHOUSE FIELD rule in the prompt) and it is sticky from then on. From §31
+    # (2026-09-03) until §49 nothing here read it: the only setter sat in
+    # _handle_qualifying, which inbound leads never reach, so EVERY WhatsApp buyer was
+    # quoted from the China catalog — even one who asked for US stock, and every website
+    # cart handed over to finish in crypto. Only a known value counts: an unrecognised
+    # string or a null must not blank an earlier valid choice.
+    chosen = (action_data.get("warehouse") or "").strip().lower()
+    if chosen in WAREHOUSES and chosen != warehouse:
+        print(f"[MessagingAgent] {phone} warehouse {warehouse} -> {chosen}")
+        set_warehouse(phone, chosen)
+        warehouse = chosen
+        # That reply was written from the OTHER warehouse's catalog and stock (a US buyer
+        # shown China prices, no per-vial column), so ask once more with this one's. Once
+        # only: the second answer stands for this turn whatever warehouse it names, and
+        # the next turn reads it again.
+        action_data = _ask_order_model(warehouse, at_cost, buyer_context, conversation)
     reply = action_data.get("reply_message", "What product are you looking for, dear, and how many kits?")
     action = action_data.get("action", "collect")
     line_items = action_data.get("line_items") or []
@@ -2158,10 +2378,26 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
     if action in ("place", "confirm"):
         items, corrected, unpriced = _validate_line_items(line_items, warehouse, at_cost)
         if unpriced:
-            bad = "; ".join(f"{u['kits']}x {u['product']} {u['spec']}".strip() for u in unpriced)
+            bad = "; ".join(_line_text(u) for u in unpriced)
             print(f"[Guardrail] UNPRICED line(s) for {phone} — escalating to manual mode: {bad}")
             u0 = unpriced[0]
-            _enter_manual_mode(phone, u0["product"], u0["spec"], u0["kits"], conversation)
+            _enter_manual_mode(phone, u0["product"], u0["spec"], u0["kits"], conversation,
+                               vials=u0.get("vials") or 0, reason=u0.get("reason", ""))
+            return ("Let me confirm the exact price on this one with my boss, dear — "
+                    "one moment, I come right back to you.")
+        # A single-vial line is recorded as kits 0 + a `vials` count on its Order Item
+        # (HANDOFF §49). Without that column it would reach the warehouse and the stock
+        # count as nothing at all, so a vial order goes to a human instead.
+        _v0 = next((i for i in items if i.get("vials")), None)
+        if _v0 and not _vials_column_ok():
+            print(f"[Guardrail] single-vial order for {phone} sent to manual mode: "
+                  f"Order Items has no 'vials' column")
+            _enter_manual_mode(phone, _v0["product"], _v0["spec"], 0, conversation,
+                               vials=_v0["vials"],
+                               reason=("Airtable Order Items has no 'vials' column, so a "
+                                       "single-vial line cannot be recorded. Create it "
+                                       "(tools/add_order_item_vials_field.py), then take this "
+                                       "order by hand."))
             return ("Let me confirm the exact price on this one with my boss, dear — "
                     "one moment, I come right back to you.")
         # LOT GATE (HANDOFF §39): never quote or take payment for a line with no
@@ -2190,9 +2426,12 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
             # correct answer to state. (The old version re-prompted Claude to
             # renegotiate in-voice; with fixed prices that just risks a fresh
             # wrong number.)
-            quoted = "; ".join(f"{i['kits']}x {i['product']} {i['spec']}".strip() +
-                               (f" at ${i['unit_price']:.2f}/kit" if at_cost
-                                else f" at ${int(i['unit_price'])}/kit") for i in items)
+            def _restate(i: dict) -> str:
+                per = "vial" if i.get("vials") else "kit"
+                n = i["vials"] if i.get("vials") else i["kits"]
+                price = f"${i['unit_price']:.2f}" if at_cost else f"${int(i['unit_price'])}"
+                return f"{n}x {i['product']} {i['spec']}".strip() + f" at {price}/{per}"
+            quoted = "; ".join(_restate(i) for i in items)
             print(f"[Guardrail] Sheet price differs from quote for {phone} — restating")
             return (f"Let me give you the exact numbers, dear 🙏 — {quoted}. "
                     f"That is our set price. Shall we go ahead?")
@@ -2220,7 +2459,8 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
         if unpriced:
             u0 = unpriced[0]
             print(f"[Guardrail] UNPRICED line reached the place path for {phone}: {unpriced!r}")
-            _enter_manual_mode(phone, u0["product"], u0["spec"], u0["kits"], conversation)
+            _enter_manual_mode(phone, u0["product"], u0["spec"], u0["kits"], conversation,
+                               vials=u0.get("vials") or 0, reason=u0.get("reason", ""))
             return ("Let me confirm the exact price on this one with my boss, dear — "
                     "one moment, I come right back to you.")
         if not items:
@@ -2274,7 +2514,7 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
         addr = _wallet_address(coin)
         if not addr:
             _notify_operators(f"[ORDER READY · no {coin} wallet configured] {phone} ${total_usd}: "
-                              + ", ".join(f"{i['kits']}x {i['product']} {i['spec']}".strip() for i in items))
+                              + ", ".join(_line_text(i) for i in items))
             return ("Thank you, dear! Let me confirm the payment details with my team and "
                     "send them to you in just a moment.")
 

@@ -4,7 +4,12 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §47 FIRST — it is the newest** (quantity at quote time: Lily
+**Last updated 2026-11-29. Read §49 FIRST — it is the newest** (WhatsApp Lily takes single vials
+from the US warehouse — `quantity_vials`, priced per vial, recorded as kits 0 + `Order Items.vials`;
+and WhatsApp finally switches to the US warehouse at all: from §31 to §49 every WhatsApp buyer was
+quoted from the China catalog; the US sheet's Wolverine label no longer resolves to BPC-157. Built,
+NOT deployed; the `vials` field is not created yet). **§48 is the card checkout** (another branch,
+not merged here). **Then §47** (quantity at quote time: Lily
 refuses a US order for more vials than a product's counted lots hold at confirm/place, says what is
 left and offers it — no manual mode; unpaid quotes hold nothing, first to pay gets it; the card
 checkout must call `web_stock.cart_shortfall` before charging; `inventory.shortfalls`, escape hatch
@@ -3915,3 +3920,140 @@ stock endpoint still shows no levels, a label run counts, the health email.
 - **No live check of the cap is possible yet**: nothing is released at the US warehouse. The first
   real one comes when a lot is released with `kits_received`. A WhatsApp order for one kit more than
   that should get "we only have N kits … left" and no payment instructions.
+
+## 49. WhatsApp Lily takes single vials — and finally uses the US warehouse (2026-11-29) — BUILT, NOT DEPLOYED
+
+**Why.** The US price sheet, Lily's own US catalog and the website all sell single vials, and the
+website's product sheet even defaults to "Single vial". A website crypto cart reaches WhatsApp as
+`• GLP-3 RT 10 mg — single vial × 2 — $100`. But Lily's order JSON only knew `quantity_kits`, an
+integer, and `_validate_line_items` priced every line as kits: two vials became 0 kits (dropped by
+`int(0.2)`) or 2 kits ($350, not $100). Fixing that turned up the bigger fact underneath it:
+**WhatsApp Lily had never once used the US warehouse.**
+
+### Found first: WhatsApp never switched to the US warehouse (since §31, 2026-09-03)
+- `_handle_ordering` never read the model's `"warehouse"` answer. The only `set_warehouse` call sat
+  in `_handle_qualifying`, which nothing calls (inbound leads skip qualifying), and which would
+  have raised UnboundLocalError if it had ever run. So `get_warehouse()` was always china. Every
+  WhatsApp buyer got the CHINA catalog, China stock and China prices, including one who asked for
+  US stock and every website cart handed over to pay in crypto. §31a listed "asking for US stock
+  switches it" as the one thing never verified. §46 found no US order had ever been placed.
+- **Probe before the fix** (the real model, `claude-opus-4-7`, with Airtable, Twilio and email
+  stubbed): the model answered `"warehouse": "us"` on every turn, and the code stayed on china. Lily
+  stalled ("let me get you the exact US warehouse price") and asked whether "GLP-3 RT" meant
+  Retatrutide. No order could be placed.
+- **Fix:** `_handle_ordering` applies the model's answer. Only `china` or `us` counts; a null or
+  unknown value keeps the earlier choice. On the turn it changes, that turn is asked once more with
+  the new warehouse's prompt, so the reply is written from the right catalog. That costs an extra
+  model call on that one turn only. The dead block in `_handle_qualifying` is gone.
+- **What this turns on:** US WhatsApp orders are now real: US sheet prices, $15 / $30 shipping, the
+  US lot gate, and **§47's quantity check, which could not fire on WhatsApp until now**. US orders go
+  to the same manifest and payout as China orders, exactly as before (§33/§41: nothing routes US
+  orders to a US warehouse yet).
+
+### Single vials, end to end
+- **Lily's JSON:** `quantity_vials` beside `quantity_kits`, one unit per line (a line carrying
+  both is split in two). Her prompt gets SINGLE VIALS rules: a website line `kit of 10 × N` is N
+  kits and `single vial × N` is N vials; never part of a kit; China never sells one (she offers a
+  China kit or US vials). Also a LINE ITEMS rule: the product name goes in `product` without its
+  strength, and the strength goes in `spec`.
+- **Price:** the sheet's per-vial price (`pricing.vial_price_for_sku`). At cost it is our kit cost
+  / 10, as the at-cost table already showed. A vial line at China is refused like any unpriceable
+  line: manual mode, and the operator email now says why. The China tier counts kits only.
+- **A quantity that is not a whole number is refused, never truncated.** It used to be
+  `int(float(x))`, so 0.5 kits vanished and 1.5 became 1 with nobody told. Blank, 0 or a negative
+  number still just means no line.
+- **Payment amount** = kits × kit price + vials × vial price + shipping. If Lily names a wrong
+  vial price, the restatement says "2x Retatrutide 10mg at $50/vial".
+- **Order record:** each Order Item gets `kits` 0 + `vials` n, the item text gets
+  "· 3 single vials", and the order summary reads "3 single vials BPC-157 10mg". This plumbing
+  (`create_pending_order`, `_line_summary`, `_create_item_row`) and the manifest page's vial rows are
+  the card endpoint's (§48), **copied unchanged** so the branches merge cleanly. `git merge-tree`
+  is clean, and 1885 tests pass on the merged tree.
+- **Manifest page:** vial rows ride in package 1 ("2 vials"). The header reads "1 kit + 3 single
+  vials", and a vial-only order is one package.
+- **Factory vial-label list (§33i): single vials are left out, on purpose.** They come off US shelf
+  stock, which arrived already labelled (USSTOCK26's 870 labels went through this list), so a vial
+  line asks the factory for nothing and leaves no "0 labels" row. (US KIT orders are still counted
+  there, as before: the same routing gap as the manifest and payout.) `tools/send_sticker_list.py`
+  is untouched; it carries uncommitted §36–38 work in the main checkout.
+- **Weekly emails:** the supplier bulk sheet gets a "Single Vials" column only in a week when
+  vials sold; any other week it is the sheet it always was. The WhatsApp and xlsx manifest
+  formats say "3 single vials …" instead of "0x …".
+- **Payout (§32):** an order with single vials is LEFT OUT and listed for a human ("pay this order
+  by hand"). Vials are not in the box count, so a vial-only order would have been claimed as paid
+  at $0 for a box Jason packed. That is the module's own rule: fail closed, toward not paying.
+- **Stock count (§46/§47):** `inventory.vials_for_item` = kits × 10 + vials (§47 corrections) reads
+  these lines right, at quote time and at payment.
+
+### The `vials` column — needed before the first single-vial order
+- `Order Items.vials` (number, whole) **does not exist yet**. Without it a vial line would reach the
+  warehouse and the stock count as "0 kits". So before taking a vial order, WhatsApp
+  asks whether the column exists: one data-API read (`airtable.vials_field_missing`), trusted once
+  found, and re-asked every 10 minutes while missing. Until it exists, every single-vial order goes to a
+  human (manual mode; the operator email says why). Kit orders never wait on it.
+- Create it with `python3 tools/add_order_item_vials_field.py` (`--check` is read-only). It is the
+  same field the card checkout's `tools/add_web_order_fields.py` creates (§48): same name, type and
+  precision, so whichever runs first makes it and the other finds it. A production schema change,
+  so it needs Jordan's OK (see Decisions). This session's live read to check was blocked by
+  Claude Code's safety check, which is why it is unchecked.
+
+### Product lookups — the probe found a wrong product
+- The US sheet labels rows with the strength inside the name, e.g. "Wolverine (BPC-157/TB-500)
+  10mg total", and Lily copies those labels into her JSON. That name matched no product, and the
+  substring fallback picked a COMPONENT of it. **Wolverine resolved to BPC-157**: BC10 at $45 a
+  vial, where Wolverine is $55. In the probe the guardrail "corrected" Lily's right price to the
+  wrong one. The CJC/Ipamorelin label resolved to plain CJC-1295 (CND10). This was latent before
+  §49 only because WhatsApp never saw the US catalog.
+- Fixes: aliases for those two US labels. `aliases.split_dose` takes a strength out of a product
+  name before matching; no catalog name, sheet name or alias contains one (test-pinned).
+  `pricing.find_item` now tries an exact strength match first ("10mg/vial", "10 mg", "10mg total"
+  and "10mg x10" are all 10mg); after that the old rule runs, unchanged. Checked over 2,697
+  plausible spellings: none resolves wrong, the two lookups never disagree, and the only refusals
+  left are "no strength given for a product with several".
+- **One SKU per line:** a line is recorded as the SKU it is priced as (`pricing.sku_for`) and
+  cross-checked against `price_image.get_sku`. If the two ever name different products, the line
+  is refused. Before this, "Retatrutide 10mg" was priced as RT10 but recorded with NO SKU, and the
+  lot gate refuses a line with no SKU as out of stock.
+- "GLP-3 RT" (the website's and the stickers' name for Retatrutide) is now an alias. Lily's US
+  prompt lists the website's names next to the sheet's (read from `website/src/data/catalog.json`).
+
+### Probe after the fix (same model, same stubs, US lot gate ON with RT/BPC/Wolverine lots)
+| What the buyer sent | Before §49 | Now |
+|---|---|---|
+| Website cart: 2 single vials GLP-3 RT 10 mg | stalled on "GLP-3 RT", China catalog | $115.01 asked; RT10 · 2 vials · $100 |
+| Website cart: 1 kit RT10 + 3 vials BPC-157 | stalled | $325.01; two Order Items |
+| WhatsApp: 1 kit of retatrutide 10mg from the US | stalled on the China catalog | $190.01 at the US price |
+| Website cart: 3 vials Wolverine, overnight | would have priced as BPC-157 | $195.01; BB10 at $55 a vial |
+| WhatsApp: 2 single vials BPC-157 from the US | stalled | $105.01; BC10 · 2 vials |
+| WhatsApp: 1 vial of tirzepatide from China | (kits only) | "China sells full kits … from our US warehouse instead" |
+
+### Decisions (Jordan) — PENDING when this was written
+- **Create `Order Items.vials`?** Needed before the first single-vial order is recorded rather
+  than sent to a human.
+- **Deploy?** Customer-facing changes: WhatsApp buyers who ask for US stock now get US prices,
+  stock and shipping (they got China's); single vials can be ordered on WhatsApp at the sheet's
+  vial price; one new restatement word ("/vial"); a China buyer asking for one vial is told China
+  sells kits and offered the US. No price moved and no website change, so no site publish.
+
+### Tests
+`tests/test_whatsapp_vials.py` (146): the switch and the one re-ask, the qualifying crash, website
+names and US labels resolve (all 33 and every site name), Wolverine never as BPC-157, one SKU per
+line and the disagreement refusal, `split_dose`, every US SKU's vial price, kits + vials lines, China
+refuses, at cost, non-whole quantities refused, the order amount and record end to end, the
+restatement, manual mode with its reason, the column check (once / every 10 min / a failed read
+/ a write that found it gone), the order record, the manifest and page, the factory list, the
+payout skip, the weekly emails, the stock count, the operator alert, the lot gate and §47's cap on
+vial orders, and the field tool. Every test was run against the old code: 79 failed there and 43
+passed (the ones pinning behaviour that must not change). `tests/conftest.py` keeps the column
+check off live Airtable.
+
+### Not done / follow-ups
+- **Paying Jason for vial orders is by hand.** US orders still go on Jason's manifest, his payout
+  and the factory label list (pre-existing, §33). Routing US orders to whoever ships them is the
+  real fix.
+- The probe saw Lily re-send "place" on a bare "yes" after the payment instructions (same amount;
+  the earlier order is superseded). Pre-existing and not vial-related; not touched.
+- §47's follow-up stands: Lily's catalog shows no counts, so she learns of a shortage at confirm.
+- **The live check still to come:** the first real single-vial order. It should leave an Order
+  Item with `kits` 0 and `vials` n, a lower `vials_remaining` on its lot when paid, and the vials
+  on the manifest page.

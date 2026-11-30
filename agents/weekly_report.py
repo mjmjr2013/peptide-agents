@@ -33,21 +33,41 @@ def _item_rows(orders: list[dict]) -> list[dict]:
         for it in airtable.get_items_for_order(o):
             f = it["fields"]
             rows.append({"product": f.get("product", ""), "spec": f.get("spec", ""),
-                         "kits": int(f.get("kits") or 0), "sku": f.get("supplier_sku", "")})
+                         "kits": int(f.get("kits") or 0), "vials": int(f.get("vials") or 0),
+                         "sku": f.get("supplier_sku", "")})
     return rows
 
 
+def _item_text(f: dict) -> str:
+    """'2x Retatrutide 10mg' — or '3 single vials BPC-157 10mg' for a single-vial line
+    (kits 0 + vials n, HANDOFF §48/§49), which used to read '0x BPC-157 10mg'."""
+    vials = int(f.get("vials") or 0)
+    name = f"{f.get('product', '')} {f.get('spec', '')}".strip()
+    if vials:
+        return f"{vials} single vial{'s' if vials != 1 else ''} {name}".strip()
+    return f"{int(f.get('kits') or 0)}x {name}".strip()
+
+
 def build_supplier_bulk(orders: list[dict], label: str) -> bytes:
-    """Aggregate kits per product — supplier-facing. No customer data, no prices."""
+    """Aggregate kits per product — supplier-facing. No customer data, no prices.
+
+    Single vials (US, HANDOFF §49) are not kits and are not added into Total Kits; when
+    any were sold they get their own "Single Vials" column, so they cannot vanish from
+    the sheet. A week with none produces exactly the sheet it always did."""
     agg: dict[tuple, int] = {}
+    loose: dict[tuple, int] = {}
     for r in _item_rows(orders):
-        agg[(r["sku"], r["product"], r["spec"])] = agg.get((r["sku"], r["product"], r["spec"]), 0) + r["kits"]
+        key = (r["sku"], r["product"], r["spec"])
+        agg[key] = agg.get(key, 0) + r["kits"]
+        if r["vials"]:
+            loose[key] = loose.get(key, 0) + r["vials"]
     wb = Workbook(); ws = wb.active; ws.title = "Bulk Order"
     ws.append([f"Northline Group — Bulk Purchase Order — {label}"])
-    ws.append(["SKU", "Product", "Spec", "Total Kits"])
+    ws.append(["SKU", "Product", "Spec", "Total Kits"] + (["Single Vials"] if loose else []))
     for (sku, prod, spec), kits in sorted(agg.items(), key=lambda x: (x[0][1], x[0][2])):
-        ws.append([sku, prod, spec, kits])
-    ws.append([]); ws.append(["", "", "TOTAL KITS", sum(agg.values())])
+        ws.append([sku, prod, spec, kits] + ([loose.get((sku, prod, spec), 0)] if loose else []))
+    ws.append([]); ws.append(["", "", "TOTAL KITS", sum(agg.values())]
+                             + ([sum(loose.values())] if loose else []))
     buf = io.BytesIO(); wb.save(buf); return buf.getvalue()
 
 
@@ -58,8 +78,7 @@ def build_warehouse_manifest(orders: list[dict], label: str) -> bytes:
     ws.append(["Order Ref", "Ship To", "Address", "Phone", "Items"])
     for o in sorted(orders, key=lambda x: x["fields"].get("order_ref", "")):
         f = o["fields"]
-        items = "; ".join(f"{int(it['fields'].get('kits') or 0)}x {it['fields'].get('product','')} "
-                          f"{it['fields'].get('spec','')}".strip() for it in airtable.get_items_for_order(o))
+        items = "; ".join(_item_text(it["fields"]) for it in airtable.get_items_for_order(o))
         addr = ", ".join(x for x in [f.get("address_line1"), f.get("address_line2"), f.get("city"),
                f.get("state_province"), f.get("postal_code"), f.get("country")] if x)
         ws.append([f.get("order_ref", ""), f.get("ship_name", ""), addr, f.get("ship_phone", ""), items])
@@ -103,8 +122,7 @@ def build_warehouse_whatsapp(orders: list[dict], label: str) -> list[str]:
     blocks = []
     for o in sorted(orders, key=lambda x: x["fields"].get("order_ref", "")):
         f = o["fields"]
-        items = "\n".join(f"  • {int(it['fields'].get('kits') or 0)}x {it['fields'].get('product','')} "
-                          f"{it['fields'].get('spec','')}".rstrip() for it in airtable.get_items_for_order(o))
+        items = "\n".join(f"  • {_item_text(it['fields'])}" for it in airtable.get_items_for_order(o))
         addr = "\n".join(x for x in [f.get("address_line1"), f.get("address_line2"),
                " ".join(y for y in [f.get("city"), f.get("state_province"), f.get("postal_code")] if y),
                f.get("country")] if x)
@@ -196,8 +214,11 @@ def run_supplier_bulk() -> dict:
         return {"bulk_orders": 0, "emailed": False}
     label = f"week ending {airtable.week_tag()}"
     data = build_supplier_bulk(orders, label)
-    kits = sum(r["kits"] for r in _item_rows(orders))
-    body = (f"Supplier bulk purchase order — {label}\nOrders: {len(orders)} · Total kits: {kits}\n\n"
+    rows = _item_rows(orders)
+    kits = sum(r["kits"] for r in rows)
+    vials = sum(r["vials"] for r in rows)
+    body = (f"Supplier bulk purchase order — {label}\nOrders: {len(orders)} · Total kits: {kits}"
+            + (f" · Single vials: {vials} (US warehouse, own column)" if vials else "") + "\n\n"
             f"Attached: supplier_bulk_{airtable.week_tag()}.xlsx (aggregate quantities only).")
     emailed = _send_email(f"Northline supplier bulk order — {label}", body,
                           [(f"supplier_bulk_{airtable.week_tag()}.xlsx", data)])

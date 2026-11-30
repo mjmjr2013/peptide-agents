@@ -35,7 +35,7 @@ $X" — that is now an upsell, not a leak (Jordan, 2026-09-03).
 """
 import re
 
-from core.aliases import canon as _canon_product
+from core.aliases import canon as _canon_product, split_dose
 from core.price_sheets import ROWS as _ROWS, US_ROWS as _US_ROWS
 
 # ── Warehouses ───────────────────────────────────────────────────────────────
@@ -117,6 +117,15 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 
+_SPEC_DOSE = re.compile(r"(\d+(?:\.\d+)?)\s*(mcg|mg|ml|iu|g)")
+
+
+def _spec_dose(spec: str) -> str:
+    """The strength in a spec, '10mg' / '10ml' / '3000iu', or '' when it names none."""
+    m = _SPEC_DOSE.search((spec or "").lower())
+    return f"{float(m.group(1)):g}{m.group(2)}" if m else ""
+
+
 def _norm_product(s: str) -> str:
     """Normalize a PRODUCT name, folding known alternate spellings together.
 
@@ -135,14 +144,33 @@ def find_item(product: str, spec: str = "") -> dict | None:
     tried shortest-spec-first explicitly — otherwise "10mg" could match "100mg"
     for a product whose SKU order happened to put the larger dose first.
     """
-    np = _norm_product(product)
+    # A strength written inside the name ("Wolverine (BPC-157/TB-500) 10mg total", the US
+    # sheet's label) is taken out first: left in, the name matched no product and the
+    # substring rule below picked a COMPONENT of it (BPC-157). With no spec, that strength
+    # is the spec. HANDOFF §49.
+    name, dose_in_name = split_dose(product)
+    np = _norm_product(name)
     if not np:
         return None
+    if not (spec or "").strip():
+        spec = dose_in_name
     candidates = [it for it in CATALOG if _norm_product(it["product"]) == np]
     if not candidates:
         candidates = [it for it in CATALOG
                       if np in _norm_product(it["product"]) or _norm_product(it["product"]) in np]
-    nspec = _norm(spec)
+    # The exact strength first: "10mg/vial", "10 mg", "10mg total" and "10mg x10" are all
+    # 10mg. Only when exactly one candidate has it; otherwise the older rule decides,
+    # unchanged, so no spelling that resolved before resolves differently (§49 checked
+    # 2,458 spellings: 778 that were refused now resolve, every one to its own SKU).
+    want = _spec_dose(spec)
+    if want:
+        exact = [it for it in candidates if _spec_dose(it["spec"]) == want]
+        if len(exact) == 1:
+            return exact[0]
+    # "10mg total" is how the US sheet writes a blend's combined dose (Wolverine, CJC/Ipa).
+    # No catalog spec says "total", so the word could only ever stop a dose match — and on
+    # a two-dose blend that left the line unpriced (HANDOFF §49).
+    nspec = re.sub(r"total", "", _norm(spec))
     if nspec:
         for it in sorted(candidates, key=lambda r: len(_norm(r["spec"]))):
             nis = _norm(it["spec"])
