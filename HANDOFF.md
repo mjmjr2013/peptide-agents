@@ -3461,3 +3461,12 @@ labels that come with peptides ship **free**; labels on their own stay **$50**; 
 - Checkout and order pages are navy glass like the shop and the label pages (white logo mark, white
   Pay button, dark-tone vial thumbnails). The gateway's card-field text colours are set for dark in
   `payments.js`, for when card checkout goes live.
+
+### Deployed (2026-11-29)
+- **Railway LIVE `770f969`**, health ok — forced by SHA with the token pasted into chat (OK'd again;
+  **still to be revoked** and a fresh one saved to `.env`).
+- Site published (preview `site-check.northline-87s.pages.dev`, then `northlinesupplies.com`) after
+  Railway was live. Live checks: checkout has the agreement, signature pad and dark theme; home has
+  the footer block and no "applied" claims; `/api/web/stock` still lists the RT TEST lots (§43 — end
+  with `tools/checkout_test_lots.py --end`).
+- 1607 passed in the main checkout with the uncommitted §36–38 label work present.
