@@ -3863,5 +3863,20 @@ stock endpoint still shows no levels, a label run counts, the health email.
 - **Lily's catalog does not show counts**, so she can still quote 3 kits during the chat and only
   learn of the cap at confirm, when she corrects herself. Telling buyers "only N left" earlier
   would be new customer-facing behaviour, so it was not built. Jordan's call.
-- **The card endpoint call above** is for the session building `POST /api/web/orders`.
-- **Deploy**: only with Jordan's OK (§10).
+- **The card endpoint call above** is for the session building `POST /api/web/orders`. That
+  session was sent the snippet and the approved wording. Its branch also drafted a "§47" (the
+  card endpoint), which must become §48 when it rebases onto this one.
+
+### Deployed (2026-11-29) — Jordan: "Deploy now"
+- **Railway LIVE `7a18e927`**, health ok. Pushed `main` to GitHub (`ef08836..7a18e92`), forced by
+  SHA (§10), and confirmed by `tools/railway_deploy.py`. Run the MAIN checkout's copy: the tool
+  reads `.env` next to itself, and a worktree has none ("RAILWAY_TOKEN not set").
+- Startup log: `[Health] Lot gate: {'gate': True, 'loaded': True, … 'error': ''}`, no traceback, no
+  "counting is OFF". `/api/web/stock` → `{"gate":true,"ok":true,"skus":[],"warehouse":"us"}`,
+  unchanged and still no levels. No website change, so no site publish.
+- Tests: 1601 passed in the worktree. **1770 passed in the main checkout** with the uncommitted
+  §36–38 label work present. That work was untouched by the fast-forward: same `git status`,
+  same 151 staged files before and after.
+- **No live check of the cap is possible yet**: nothing is released at the US warehouse. The first
+  real one comes when a lot is released with `kits_received`. A WhatsApp order for one kit more than
+  that should get "we only have N kits … left" and no payment instructions.
