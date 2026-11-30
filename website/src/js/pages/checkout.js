@@ -9,7 +9,7 @@ import { esc, restockingLines } from '../lib/ui.js';
 import { stockState, onStock } from '../lib/stock.js';
 import { cachedSnapshot, snapshot } from '../vial/snapshots.js';
 import { idbGet } from '../lib/idb.js';
-import { gateRecord, parseDob, ageOn, isoDate, MIN_AGE } from '../lib/gate.js';
+import { gateRecord, parseDob, ageOn, isoDate, MIN_AGE, wireDateParts } from '../lib/gate.js';
 import { signaturePad } from '../lib/signature.js';
 
 boot({ smooth: false });
@@ -102,11 +102,7 @@ function checkDob(show = true) {
   }
   return ok;
 }
-dobInputs.forEach((el, i) => el.addEventListener('input', () => {
-  el.value = el.value.replace(/\D/g, '');
-  if (el.value.length === el.maxLength && dobInputs[i + 1]) dobInputs[i + 1].focus();
-  if (dobField.classList.contains('has-error')) checkDob();
-}));
+wireDateParts(dobInputs, () => { if (dobField.classList.contains('has-error')) checkDob(); });
 
 const sigField = $('[data-sig-field]');
 const sigPadEl = $('.sig-pad');

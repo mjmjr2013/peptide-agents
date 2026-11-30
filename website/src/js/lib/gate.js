@@ -31,6 +31,47 @@ export function parseDob(m, d, y) {
   return dt > new Date() ? null : dt;
 }
 
+/** Month / day / year boxes that behave like one field: digits past a box's length spill
+ *  into the next (paste, autofill, fast typing), "04/17/1995" splits on its separators,
+ *  and Backspace in an empty box steps back. Box lengths come from data-max. */
+export function wireDateParts(inputs, onChange) {
+  const max = inputs.map((el) => Number(el.dataset.max) || 2);
+  const fill = (from, parts) => {
+    let j = from;
+    for (const part of parts) {
+      if (j >= inputs.length) break;
+      inputs[j].value = part.slice(0, max[j]);
+      j += 1;
+    }
+    return Math.max(from, Math.min(j - 1, inputs.length - 1));
+  };
+  inputs.forEach((el, i) => {
+    el.addEventListener('input', () => {
+      const groups = el.value.split(/\D+/).filter(Boolean);
+      let last = i;
+      if (groups.length > 1) {
+        last = fill(i, groups.map((g, k) => (i + k < 2 && g.length === 1 ? `0${g}` : g)));
+      } else {
+        let digits = el.value.replace(/\D/g, '');
+        const parts = [];
+        for (let j = i; j < inputs.length && digits; j++) {
+          parts.push(digits.slice(0, max[j]));
+          digits = digits.slice(max[j]);
+        }
+        if (parts.length) last = fill(i, parts);
+        else el.value = '';
+      }
+      const cur = inputs[last];
+      const next = cur.value.length >= max[last] ? inputs[last + 1] : null;
+      (next || cur).focus();
+      onChange?.();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !el.value && inputs[i - 1]) { e.preventDefault(); inputs[i - 1].focus(); }
+    });
+  });
+}
+
 export const isoDate = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 
 function storeGet() {
@@ -67,8 +108,13 @@ export function initGate() {
   gate.setAttribute('role', 'dialog');
   gate.setAttribute('aria-modal', 'true');
   gate.setAttribute('aria-labelledby', 'gate-title');
+  // Lenis cancels wheel scrolling while the page is locked unless the element under the
+  // pointer opts out — without this a gate taller than the window could not be scrolled
+  // to its Enter button (2026-11-29: Jordan could not get past it on a laptop).
+  gate.setAttribute('data-lenis-prevent', '');
   gate.innerHTML = `
     <div class="gate-panel" data-gate-main>
+      <div class="gate-body">
       <img class="gate-logo" src="/img/logo-white.png" alt="Northline Group" width="122" height="74">
       <p class="eyebrow">Research use only · 21+</p>
       <h2 class="gate-title" id="gate-title">Laboratory access</h2>
@@ -76,9 +122,9 @@ export function initGate() {
       <fieldset class="gate-dob">
         <legend>Date of birth</legend>
         <div class="gate-dob-row">
-          <input class="input" data-dob="m" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="bday-month" aria-label="Month of birth">
-          <input class="input" data-dob="d" inputmode="numeric" maxlength="2" placeholder="DD" autocomplete="bday-day" aria-label="Day of birth">
-          <input class="input" data-dob="y" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="Year of birth">
+          <input class="input" data-dob="m" data-max="2" inputmode="numeric" placeholder="MM" autocomplete="bday-month" aria-label="Month of birth">
+          <input class="input" data-dob="d" data-max="2" inputmode="numeric" placeholder="DD" autocomplete="bday-day" aria-label="Day of birth">
+          <input class="input" data-dob="y" data-max="4" inputmode="numeric" placeholder="YYYY" autocomplete="bday-year" aria-label="Year of birth">
         </div>
         <p class="gate-msg" data-dob-msg aria-live="polite"></p>
       </fieldset>
@@ -87,10 +133,13 @@ export function initGate() {
         ${check('ruo', 'Research use only', 'I am buying for in-vitro laboratory research. These products are not for human or animal use, consumption or self-administration.')}
         ${check('terms', 'Terms and privacy', 'I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.')}
       </div>
-      <p class="gate-count" data-gate-count aria-live="polite">0 of 4 confirmed</p>
-      <button class="btn btn--white btn--lg btn--block" type="button" data-gate-enter disabled>Enter Northline</button>
-      <button class="link-btn gate-decline" type="button" data-gate-decline>I don't meet these</button>
-      <p class="gate-fine">Remembered on this device for 30 days. You'll confirm again, and sign, at checkout.</p>
+      </div>
+      <div class="gate-actions">
+        <p class="gate-count" data-gate-count aria-live="polite">0 of 4 confirmed</p>
+        <button class="btn btn--white btn--lg btn--block" type="button" data-gate-enter disabled>Enter Northline</button>
+        <button class="link-btn gate-decline" type="button" data-gate-decline>I don't meet these</button>
+        <p class="gate-fine">Remembered on this device for 30 days. You'll confirm again, and sign, at checkout.</p>
+      </div>
     </div>
     <div class="gate-panel gate-denied" data-gate-denied hidden>
       <p class="eyebrow">Access restricted</p>
@@ -122,15 +171,13 @@ export function initGate() {
     enter.disabled = n < checks.length + 1;
   };
 
-  // digits only, and move on once a part is complete
-  const order = [dob.m, dob.d, dob.y];
-  order.forEach((el, i) => el.addEventListener('input', () => {
-    el.value = el.value.replace(/\D/g, '');
-    if (el.value.length === el.maxLength && order[i + 1]) order[i + 1].focus();
-    update();
-  }));
+  wireDateParts([dob.m, dob.d, dob.y], update);
   checks.forEach((c) => c.addEventListener('change', update));
 
+  // Enter anywhere in the gate goes in once everything is confirmed (links still follow)
+  gate.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !enter.disabled && !e.target.closest('a, button')) { e.preventDefault(); enter.click(); }
+  });
   enter.addEventListener('click', () => {
     if (!dobOk || checks.some((c) => !c.checked)) return;
     remember(dobOk);

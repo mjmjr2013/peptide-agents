@@ -132,6 +132,7 @@ function buildSheet() {
   scrim.className = 'scrim';
   sheet = document.createElement('div');
   sheet.className = 'sheet';
+  sheet.setAttribute('data-lenis-prevent', '');   // scrolls inside the locked page (Lenis)
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-modal', 'true');
   sheet.setAttribute('aria-labelledby', 'sheet-title');

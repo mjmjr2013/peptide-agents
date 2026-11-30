@@ -104,3 +104,36 @@ def test_the_built_site_has_the_gate_and_the_agreement():
     assert "Laboratory access" in built and "nl.gate.v1" in built
     built_checkout = (SITE / "public" / "checkout" / "index.html").read_text()
     assert "Research use agreement" in built_checkout and "data-sig-pad" in built_checkout
+
+
+# ── 2026-11-29: Jordan could not get past the gate ───────────────────────────
+# "It won't let me past this screen ... once we've checked the boxes and entered DOB".
+# The Enter button was below the fold on a laptop, and Lenis (smooth scroll) cancels every
+# wheel event while the page is locked unless the element under the pointer opts out — so
+# the gate could not be scrolled to it. Tested by hand with real wheel, typing and clicks
+# at 1280x640 and 375x812; these pin the three parts of the fix.
+def test_the_gate_scrolls_inside_the_locked_page():
+    assert "gate.setAttribute('data-lenis-prevent', '');" in GATE
+    # the cart drawer and product sheet scroll inside the locked page too
+    assert "data-lenis-prevent" in (SITE / "src" / "partials" / "header.html").read_text()
+    assert "sheet.setAttribute('data-lenis-prevent', '');" in (SITE / "src" / "js" / "lib" / "products-ui.js").read_text()
+
+
+def test_the_way_in_is_always_on_screen():
+    css = (SITE / "src" / "styles" / "gate.css").read_text()
+    assert "max-height: calc(100dvh - 40px)" in css           # the panel never outgrows the window
+    assert ".gate-body { flex: 1 1 auto; min-height: 0; overflow-y: auto;" in css
+    assert ".gate-actions { flex: none;" in css               # Enter lives in a fixed footer
+    body = GATE.index('<div class="gate-body">')
+    actions = GATE.index('<div class="gate-actions">')
+    assert body < actions and "data-gate-enter" in GATE[actions:]
+    assert "e.key === 'Enter' && !enter.disabled" in GATE      # Enter key goes in too
+
+
+def test_date_boxes_never_drop_digits():
+    """maxlength used to truncate a pasted or fast-typed date to its first box."""
+    for html in (GATE, CHECKOUT):
+        assert not re.search(r'data-dob="[mdy]"[^>]*maxlength|name="dob_[mdy]"[^>]*maxlength', html)
+    assert "export function wireDateParts(inputs, onChange)" in GATE
+    assert "wireDateParts([dob.m, dob.d, dob.y], update);" in GATE
+    assert "wireDateParts(dobInputs," in CHECKOUT_JS

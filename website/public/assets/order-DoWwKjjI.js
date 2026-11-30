@@ -1,13 +1,13 @@
-import{s as e,t,tt as n}from"./boot-BgbgvSGs.js";t();var r=document.querySelector(`[data-order]`),i=null;try{i=JSON.parse(sessionStorage.getItem(`nl.lastOrder`)||`null`)}catch{}var a=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,o=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>`;function s(t){return`<div class="ord-lines">${t.lines.map(t=>`
+import{c as e,nt as t,t as n}from"./boot-CTranbJb.js";n();var r=document.querySelector(`[data-order]`),i=null;try{i=JSON.parse(sessionStorage.getItem(`nl.lastOrder`)||`null`)}catch{}var a=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,o=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>`;function s(n){return`<div class="ord-lines">${n.lines.map(n=>`
     <div class="line">
-      <div class="line-thumb ${t.image&&t.image.startsWith(`data:image/jpeg`)?`is-label`:``}">${t.image?`<img src="${t.image}" alt="">`:``}</div>
-      <div><div class="line-title">${e(t.title)}${t.qty>1?` × ${t.qty}`:``}</div><div class="line-meta">${e(t.meta)}</div></div>
-      <div class="line-price">${n(t.total)}</div>
+      <div class="line-thumb ${n.image&&n.image.startsWith(`data:image/jpeg`)?`is-label`:``}">${n.image?`<img src="${n.image}" alt="">`:``}</div>
+      <div><div class="line-title">${e(n.title)}${n.qty>1?` × ${n.qty}`:``}</div><div class="line-meta">${e(n.meta)}</div></div>
+      <div class="line-price">${t(n.total)}</div>
     </div>`).join(``)}</div>
     <div class="totals" style="margin-top:10px;padding-top:12px;border-top:1px solid var(--hair-dark)">
-      <div class="row"><span>Subtotal</span><span>${n(t.subtotal)}</span></div>
-      ${(t.shippingLines||[{label:`${t.shipName||`Standard`} shipping`,usd:t.shipping}]).map(t=>`<div class="row muted"><span>${e(t.label)}</span><span>${t.usd?n(t.usd):`Free`}</span></div>`).join(``)}
-      <div class="row total"><span>Total</span><span>${n(t.total)}</span></div>
+      <div class="row"><span>Subtotal</span><span>${t(n.subtotal)}</span></div>
+      ${(n.shippingLines||[{label:`${n.shipName||`Standard`} shipping`,usd:n.shipping}]).map(n=>`<div class="row muted"><span>${e(n.label)}</span><span>${n.usd?t(n.usd):`Free`}</span></div>`).join(``)}
+      <div class="row total"><span>Total</span><span>${t(n.total)}</span></div>
     </div>`}function c(t){let n=[];t.method===`crypto`&&n.push([`Send the message`,`WhatsApp opened with your order written out. If it didn't, use the button above.`]),t.method===`crypto`&&n.push([`Pay in the chat`,`Our rep replies with payment details. Your order is confirmed once payment arrives.`]),t.method===`card`&&n.push([`Confirmation email`,`A receipt is on its way to ${e(t.email||`your inbox`)}.`]),(t.hasLabelRun||t.hasLabelPack)&&n.push([`Approve your proof`,`We email a print proof of every label. Nothing is printed until you approve it.`]);let r=t.shipSpeed===`overnight`?`overnight`:`by standard shipping (${t.shipDetail||`2–5 business days`})`,i=t.labelDays||16,a=[];return t.hasProducts!==!1&&a.push(`Your peptides ship from our US warehouse ${r}, with tracking within 1–3 days of payment.`),(t.hasLabelRun||t.hasLabelPack)&&a.push(`Your custom labels are printed to order and ship separately — about ${i} days.`),n.push([`Tracking`,a.join(` `)]),`<ol class="ord-steps">${n.map(([e,t],n)=>`<li><span class="n">${n+1}</span><span><b>${e}</b>${t}</span></li>`).join(``)}</ol>`}r.innerHTML=i?i.method===`crypto`?`<div class="ord-head">
       <div class="ord-mark is-wa">${o}</div>
       <h1 class="display-m">Finish in WhatsApp${i.name?`, ${e(i.name)}`:``}.</h1>

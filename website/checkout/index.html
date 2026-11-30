@@ -121,9 +121,9 @@
             <div class="field" data-dob-field>
               <span class="label" id="dob-label">Date of birth</span>
               <div class="dob-row" role="group" aria-labelledby="dob-label">
-                <input class="input" name="dob_m" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="bday-month" aria-label="Month of birth" required>
-                <input class="input" name="dob_d" inputmode="numeric" maxlength="2" placeholder="DD" autocomplete="bday-day" aria-label="Day of birth" required>
-                <input class="input" name="dob_y" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="Year of birth" required>
+                <input class="input" name="dob_m" data-max="2" inputmode="numeric" placeholder="MM" autocomplete="bday-month" aria-label="Month of birth" required>
+                <input class="input" name="dob_d" data-max="2" inputmode="numeric" placeholder="DD" autocomplete="bday-day" aria-label="Day of birth" required>
+                <input class="input" name="dob_y" data-max="4" inputmode="numeric" placeholder="YYYY" autocomplete="bday-year" aria-label="Year of birth" required>
               </div>
               <span class="error" data-dob-error>Enter your date of birth. You must be 21 or older.</span>
             </div>

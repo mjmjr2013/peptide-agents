@@ -3470,3 +3470,17 @@ labels that come with peptides ship **free**; labels on their own stay **$50**; 
   the footer block and no "applied" claims; `/api/web/stock` still lists the RT TEST lots (§43 — end
   with `tools/checkout_test_lots.py --end`).
 - 1607 passed in the main checkout with the uncommitted §36–38 label work present.
+
+### 44a. Fix: the gate could not be passed on a laptop (2026-11-29)
+Jordan, minutes after it went live: *"It won't let me past this screen ... once we've checked the
+boxes and entered DOB"* — with "4 of 4 confirmed" showing. The Enter button was below the fold, and
+**Lenis cancels every wheel event while the page is locked unless the element under the pointer
+carries `data-lenis-prevent`**, so the gate could not be scrolled to it (my earlier test clicked the
+button by script, which never needed a scroll). Fixed three ways: the gate (and the cart drawer and
+product sheet, which had the same latent bug for long content) opts out of Lenis; the gate panel is
+never taller than the window — its middle scrolls and "Enter Northline" sits in a fixed footer; and
+the Enter key goes in. Also: the date-of-birth boxes dropped digits when a date was pasted or typed
+fast (`maxlength` truncated it to the first box) — they now spill into the next box and split
+"4/17/1995" (`gate.wireDateParts`, used by the gate and checkout). Re-tested with real wheel,
+typing and clicks at 1280×640 and 375×812. Rule for next time: **test overlays with real input
+at a short window, never only by script.** Pinned in `tests/test_site_compliance.py`.
