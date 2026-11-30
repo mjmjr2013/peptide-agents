@@ -53,13 +53,18 @@ def test_the_gate_asks_for_a_21_plus_date_of_birth_and_three_confirmations():
     assert "ageOn(dt) >= MIN_AGE" in GATE
 
 
-def test_only_the_policy_pages_skip_the_gate():
-    """The terms have to be readable before they are agreed to; nothing else is open."""
-    assert "const OPEN_PAGES = new Set(['legal']);" in GATE
+def test_only_the_policy_pages_and_the_lab_page_skip_the_gate():
+    """The terms have to be readable before they are agreed to, and /coa/ — the lab results a
+    vial's QR code opens — has never been gated (§44 noted it; §50 kept it so when the page
+    moved into the site). Nothing else is open."""
+    assert "const OPEN_PAGES = new Set(['legal', 'coa']);" in GATE
     for page in ("terms.html", "privacy.html", "shipping.html", "refunds.html"):
         assert 'data-page="legal"' in (SITE / page).read_text(), page
-    for page in ("index.html", "shop/index.html", "studio/index.html", "checkout/index.html"):
-        assert 'data-page="legal"' not in (SITE / page).read_text(), page
+    assert 'data-page="coa"' in (SITE / "coa" / "index.html").read_text()
+    for page in ("index.html", "shop/index.html", "studio/index.html", "checkout/index.html",
+                 "wholesale/index.html", "order/index.html"):
+        text = (SITE / page).read_text()
+        assert 'data-page="legal"' not in text and 'data-page="coa"' not in text, page
 
 
 # ── the checkout's research use agreement ────────────────────────────────────

@@ -12,6 +12,7 @@ const pages = {
   studio: 'studio/index.html',
   shop: 'shop/index.html',
   wholesale: 'wholesale/index.html',
+  coa: 'coa/index.html',          // lab results — the QR target on every vial; never move it
   checkout: 'checkout/index.html',
   order: 'order/index.html',
   terms: 'terms.html',
@@ -39,7 +40,7 @@ function partials() {
 
 export default defineConfig({
   root,
-  // static/ is copied verbatim (labels, images, the /coa/ report page, _redirects).
+  // static/ is copied verbatim (labels, images, _redirects, _headers).
   publicDir: 'static',
   plugins: [partials()],
   build: {

@@ -11,7 +11,9 @@ import { lockScroll } from './motion.js';
 const KEY = 'nl.gate.v1';
 const REMEMBER_DAYS = 30;
 export const MIN_AGE = 21;
-const OPEN_PAGES = new Set(['legal']);          // terms, privacy, shipping, refunds
+// terms, privacy, shipping, refunds — and /coa/, the lab results a vial's QR code opens,
+// which has never been gated (HANDOFF §44, §50).
+const OPEN_PAGES = new Set(['legal', 'coa']);
 
 /** Full years between `dob` and `today`. */
 export function ageOn(dob, today = new Date()) {

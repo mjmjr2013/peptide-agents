@@ -254,11 +254,12 @@ SITE = ROOT / "website"
 
 def _site_sources() -> list[Path]:
     # website/coa.html is the pre-redesign lab page: not a build input, and
-    # static/_redirects sends /coa.html to /coa/ — the page checked below.
+    # static/_redirects sends /coa.html to /coa/ — website/coa/index.html, which the
+    # */index.html glob picks up (a built page since §50; its list is in src/js/pages/coa.js).
     pages = [p for p in list(SITE.glob("*.html")) + list(SITE.glob("*/index.html"))
              if p.parent.name not in {"public", "static", "node_modules", ".preview-dist"}
              and p.name != "coa.html"]
-    return pages + sorted((SITE / "src").rglob("*.js")) + [SITE / "static" / "coa" / "index.html"]
+    return pages + sorted((SITE / "src").rglob("*.js"))
 
 
 def test_the_website_source_carries_no_every_lot_promise():

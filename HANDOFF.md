@@ -4,7 +4,7 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §49 FIRST — it is the newest** (WhatsApp Lily takes single vials
+**Last updated 2026-11-30. Read §50 FIRST — it is the newest** (the lab results page `/coa/`, the QR target on every vial, is now a normal page of the new site — dark, shared header and footer, list from the shop catalog, all "COA pending", no lab figures, still not behind the age gate; the old one-file export is gone from `static/`). **Then §49** (WhatsApp Lily takes single vials
 from the US warehouse — `quantity_vials`, priced per vial, recorded as kits 0 + `Order Items.vials`;
 and WhatsApp finally switches to the US warehouse at all: from §31 to §49 every WhatsApp buyer was
 quoted from the China catalog; the US sheet's Wolverine label no longer resolves to BPC-157.
@@ -4090,3 +4090,61 @@ HANDOFF), and **1885 passed on the merged tree**.
 - **The card checkout (§48, `claude/adoring-germain-bbcf2d`) is NOT in this deploy.** It must be
   rebased onto this `main` again before it merges. Its note that "a deploy of main needs Jordan's
   OK for §49" no longer applies: §49 is live.
+
+## 50. The lab results page (`/coa/`) in the new design (2026-11-30)
+
+**Why.** Jordan: *"For the lab results section of the site, I want the design to match the new
+site. It still has the old design."*
+
+**What it was.** `/coa/` is printed as a QR code on every vial (`src/js/vial/label.js`:
+`https://northlinesupplies.com/coa`). It was `website/static/coa/index.html`, a 516 KB one-file
+export from a design tool, copied over the build by Vite's `publicDir`. The export bundled React
+(fetched from unpkg), a script that unpacked it, the fonts and the old logo. It had the old
+cream-and-navy "blueprint" look, its own header and footer, and no gate (§44). Its list was 17
+compounds typed into a mock-up, with SKUs like RT100, TR50, IG1 and 2S50 that the website doesn't
+sell. A hidden "published" mode carried **placeholder** purities, masses, endotoxin results and test
+dates in its template. That mode was never switched on, so the page only ever showed "COA pending".
+
+**What it is now.** `website/coa/index.html`, `src/js/pages/coa.js` and `src/styles/coa.css`, a
+Vite input like every other page.
+- **Design.** Dark like the shop and the wholesale page. The shared header (with "Lab results"
+  highlighted, `data-nav="coa"`) and footer, the shop's sticky category chips and search, and one
+  row per compound that opens like the FAQ.
+- **Copy kept: §39's corrected wording.**
+  - Hero: eyebrow "Verified purity", H1 "Independently tested, on a rolling basis.", the hero line
+    and the three stats.
+  - The "Reports publishing soon" note.
+  - Each compound shows "What we publish": Purity by HPLC, Identity by mass spec, Sterility ·
+    endotoxin and Full COA (PDF), all *Pending*. Then "Testing for X is in progress…".
+  - **Request the report** emails jordan@. The subject now names the compound.
+  - The research-use line and contact.
+- **The list is the shop's catalog** (`catalog.json`): 21 products with their US SKUs and
+  strengths. They are searchable by name, other name (Retatrutide finds GLP-3 RT), strength or SKU.
+  No list is typed in, so it can't drift from the shop.
+  - **IGF-1 LR3 and SS-31** were on the old mock-up but are not in the website's catalog (they sell
+    on WhatsApp only), so they are no longer listed. Neither are China-only strengths (RT100, TR50, …).
+  - The page still says to ask for any report that isn't listed. Listing the WhatsApp-only compounds
+    would need a list generated from both warehouses; that is not built.
+- **No lab figures.** The old placeholder numbers were not carried over. `tests/test_site_coa.py`
+  fails if a percentage, EU/mg, [M+H], Da or a date appears in the page or its script. Publishing
+  real results needs real data, such as a per-product report link (the released lot's `coa_url` in
+  Airtable `Lots` is one source); that is not built.
+- **Still not behind the age gate.** `gate.js` `OPEN_PAGES` is now `legal` + `coa`, so a vial's QR
+  code still opens straight onto the results, as §44 recorded. `test_site_compliance` now pins
+  exactly those two. The chat widget appears there only for visitors who already passed the gate,
+  as on the policy pages. Gating it like the rest of the site is a one-word change if Jordan wants it.
+- **Links to one compound.** `/coa/#<product id>` (e.g. `#glp-3-rt`) opens that compound. The QR
+  codes carry no `#`, and nothing depends on this.
+- **The address is unchanged.**
+  - `static/coa/` is deleted, because anything in it would be copied over the built page.
+  - `/coa` and `/coa.html` (`_redirects`) still reach `/coa/`.
+  - `deploy.sh` still refuses to publish without `coa/index.html`.
+  - `website/coa.html`, the pre-redesign copy that is never built, is still left alone.
+- **Tests.**
+  - `tests/test_site_coa.py` is new (6 tests).
+  - `test_us_shipping._site_sources` now reaches `website/coa/index.html` through its
+    `*/index.html` glob.
+  - `test_site_compliance`'s gate test is now
+    `test_only_the_policy_pages_and_the_lab_page_skip_the_gate`.
+  - Suite: 1756 passed, 6 skipped.
+- **No backend change.** Railway is not involved.
