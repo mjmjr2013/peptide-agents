@@ -7,8 +7,8 @@ how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 **Last updated 2026-11-29. Read §49 FIRST — it is the newest** (WhatsApp Lily takes single vials
 from the US warehouse — `quantity_vials`, priced per vial, recorded as kits 0 + `Order Items.vials`;
 and WhatsApp finally switches to the US warehouse at all: from §31 to §49 every WhatsApp buyer was
-quoted from the China catalog; the US sheet's Wolverine label no longer resolves to BPC-157. Built,
-NOT deployed; the `vials` field EXISTS, created on Jordan's OK). **§48 is the card checkout** (another branch,
+quoted from the China catalog; the US sheet's Wolverine label no longer resolves to BPC-157.
+DEPLOYED — Railway `57193e88` live; the `vials` field exists, created on Jordan's OK). **§48 is the card checkout** (another branch,
 not merged here). **Then §47** (quantity at quote time: Lily
 refuses a US order for more vials than a product's counted lots hold at confirm/place, says what is
 left and offers it — no manual mode; unpaid quotes hold nothing, first to pay gets it; the card
@@ -3921,7 +3921,7 @@ stock endpoint still shows no levels, a label run counts, the health email.
   real one comes when a lot is released with `kits_received`. A WhatsApp order for one kit more than
   that should get "we only have N kits … left" and no payment instructions.
 
-## 49. WhatsApp Lily takes single vials — and finally uses the US warehouse (2026-11-29) — BUILT, NOT DEPLOYED
+## 49. WhatsApp Lily takes single vials — and finally uses the US warehouse (2026-11-29) — DEPLOYED `57193e8`
 
 **Why.** The US price sheet, Lily's own US catalog and the website all sell single vials, and the
 website's product sheet even defaults to "Single vial". A website crypto cart reaches WhatsApp as
@@ -4034,7 +4034,7 @@ integer, and `_validate_line_items` priced every line as kits: two vials became 
   (`Order Items.vials: created`). Checked straight after, both ways: `--check` → `exists
   (number)`, and the app's own probe (`airtable.vials_field_missing()`, the read WhatsApp makes
   before a vial order) → False. The app deployed at the time (`7a18e927`) never reads it.
-- **Deploy? — PENDING.** Customer-facing changes: WhatsApp buyers who ask for US stock now get US prices,
+- **Deploy? — "Deploy now."** Customer-facing changes: WhatsApp buyers who ask for US stock now get US prices,
   stock and shipping (they got China's); single vials can be ordered on WhatsApp at the sheet's
   vial price; one new restatement word ("/vial"); a China buyer asking for one vial is told China
   sells kits and offered the US. No price moved and no website change, so no site publish.
@@ -4066,3 +4066,27 @@ HANDOFF), and **1885 passed on the merged tree**.
 - **The live check still to come:** the first real single-vial order. It should leave an Order
   Item with `kits` 0 and `vials` n, a lower `vials_remaining` on its lot when paid, and the vials
   on the manifest page.
+
+### Deployed (2026-11-29) — Jordan: "Deploy now"
+- **Railway LIVE `57193e88`**, health ok. Pushed `main` to GitHub (`2ad25c4..57193e8`), forced by SHA
+  (§10) and confirmed by `tools/railway_deploy.py` (INITIALIZING → BUILDING → DEPLOYING → SUCCESS, the
+  running commit read back). It also carries §47's corrections commit `4ee33fa`, which was not
+  deployed before (behaviour-neutral: `vials_for_item` = kits × 10 + vials, and the card checkout's
+  shortfall sentence uses shop names).
+- **Startup log** (read-only, filtered): the scheduler started and
+  `[Health] Lot gate: {'gate': True, 'loaded': True, … 'released': {'china': 0, 'us': 0}, 'rejected': [],
+  'uncounted': []}`. 0 tracebacks, and no "counting is OFF" or "quantity check is OFF".
+  `/api/web/stock` → `{"gate":true,"ok":true,"skus":[],"warehouse":"us"}`, unchanged. No website
+  change, so no site publish.
+- **Nothing is released at either warehouse right now** (lot gate: china 0, us 0), so today every
+  buyer still hears "restocking", on WhatsApp and on the site. The live checks come with the first
+  released US lot:
+  1. A WhatsApp buyer who asks for US stock gets the US catalog and prices. The log shows
+     `warehouse china -> us` for their phone.
+  2. A single-vial order leaves an Order Item with `kits` 0 and `vials` n.
+  3. When it is paid, that lot's `vials_remaining` drops by n.
+- Tests: **1919 passed in the main checkout** before the deploy, with the §36–38 label work present
+  and untouched.
+- **The card checkout (§48, `claude/adoring-germain-bbcf2d`) is NOT in this deploy.** It must be
+  rebased onto this `main` again before it merges. Its note that "a deploy of main needs Jordan's
+  OK for §49" no longer applies: §49 is live.
