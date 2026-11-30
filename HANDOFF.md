@@ -3393,3 +3393,12 @@ Four TEST lots in Airtable `Lots` — `TEST-CHECKOUT-20261129-RT10/20/30/60`, wa
 on the site and through Lily while they stay released.** End the test with
 `python3 tools/checkout_test_lots.py --end` (or set the four rows to `sold out` in Airtable);
 `--check` lists them. Orders taken meanwhile carry the TEST lot name on their items.
+
+### Deployed (2026-11-29)
+- **Railway LIVE `6696489`**, health ok — forced by SHA with the token pasted into chat (Jordan OK'd
+  reusing it again; **it still has to be revoked** and a fresh one saved to `.env`).
+- Site published (preview `site-check.northline-87s.pages.dev`, then `northlinesupplies.com`) only
+  after Railway was live. Live checks: home shows 21 compounds / "up to 69%" / 16 days / $50;
+  `/api/web/stock` → `RT10, RT20, RT30, RT60` (the TEST lots); the served
+  `/Northline_US_Warehouse_Price_List.xlsx` has 33 products, RT10 $50 / $175, DSIP 5mg $40 / $135.
+- 1597 passed in the main checkout with the uncommitted §36–38 label work present.
