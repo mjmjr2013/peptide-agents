@@ -3594,3 +3594,16 @@ possible follow-up — not built.
 - Railway's SDK is whatever `anthropic>=0.92.0` resolves to at build time (local 0.103.1).
 - Still open from before: end the RT TEST lots (`tools/checkout_test_lots.py --end`); revoke the
   pasted Railway token and save a fresh one to `.env`; card checkout endpoint not built.
+
+### Deployed (2026-11-29)
+- **Railway LIVE `2da7899`**, health ok — forced by SHA with the token pasted into chat (OK'd again;
+  **still to be revoked** and a fresh one saved to `.env`).
+- Live checks: a CORS preflight from the preview origin → 204 with the origin echoed; a POST from
+  another origin → 403; a real question from the site's origin → answered in 4.6 s with live stock
+  (only GLP-3 RT, the §43 TEST lots) and both shipping speeds. End to end in Chrome on the preview:
+  gate → /wholesale/ → "Chat with Lily" → a real reply qualifying an 80-kit reseller and asking for
+  company, location and products. **No booking was completed live** (it would email Jordan and Daniel).
+- Site published (preview `site-check.northline-87s.pages.dev`, then `northlinesupplies.com`) after
+  Railway was live.
+- Test traffic in Airtable `Messages`: `web:deploych` (curl) and one `web:` chat from the preview test.
+- 1683 passed in the main checkout with the uncommitted §36–38 label work present.
