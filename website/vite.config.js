@@ -11,6 +11,7 @@ const pages = {
   home: 'index.html',
   studio: 'studio/index.html',
   shop: 'shop/index.html',
+  wholesale: 'wholesale/index.html',
   checkout: 'checkout/index.html',
   order: 'order/index.html',
   terms: 'terms.html',

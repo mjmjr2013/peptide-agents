@@ -5,6 +5,15 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent / ".env", override=True)
 
 
+def _env_int(name: str, default: int) -> int:
+    """An integer env var. Blank or malformed falls back to the default instead of
+    crashing the whole app at boot."""
+    try:
+        return int(str(os.environ.get(name, "")).strip() or default)
+    except ValueError:
+        return default
+
+
 class Settings:
     # Anthropic
     anthropic_api_key: str = os.environ["ANTHROPIC_API_KEY"]
@@ -202,6 +211,42 @@ class Settings:
     # A real buyer closing an order uses 10–30 messages; past the cap Lily sends a
     # canned time-aware excuse (no Claude call) and ops get an alert email.
     agent_daily_msg_cap: int = int(os.environ.get("AGENT_DAILY_MSG_CAP", "50"))
+
+    # ── Lily on the website (agents/web_chat.py, HANDOFF §45, 2026-11-29) ─────
+    # The chat on northlinesupplies.com: questions and the wholesale desk only — no
+    # orders, no payment. "off" closes it; the widget says so and points to WhatsApp.
+    web_chat_enabled: bool = os.environ.get("WEB_CHAT_ENABLED", "on").strip().lower() not in ("0", "off", "false", "no")
+    # Its own model: the widget needs a JSON-schema (structured) reply, and
+    # claude-opus-4-7, CLAUDE_MODEL's default, is not on the structured-outputs list.
+    # Overridable without a deploy, like CLAUDE_MODEL.
+    web_chat_model: str = os.environ.get("WEB_CHAT_MODEL", "").strip() or "claude-opus-5-5"
+    # How hard she thinks per reply. "low" keeps a chat answer to a few seconds.
+    web_chat_effort: str = os.environ.get("WEB_CHAT_EFFORT", "").strip().lower() or "low"
+    # Cost ceiling across ALL visitors (a reply costs about 1-2 cents). Past it the chat
+    # says Lily is busy and points to WhatsApp until the hour / day rolls over.
+    web_chat_hourly_cap: int = _env_int("WEB_CHAT_HOURLY_CAP", 300)
+    web_chat_daily_cap: int = _env_int("WEB_CHAT_DAILY_CAP", 2000)
+    # Each turn is logged to Airtable Messages as phone "web:<chat id>" (one API call).
+    web_chat_log: bool = os.environ.get("WEB_CHAT_LOG", "on").strip().lower() not in ("0", "off", "false", "no")
+    # Pages allowed to call the chat (CORS). A leading "*." matches any subdomain (the
+    # Cloudflare Pages previews). Comma-separated; replaces the defaults when set.
+    web_chat_origins: list[str] = [
+        o.strip().rstrip("/") for o in os.environ.get("WEB_CHAT_ORIGINS", "").split(",") if o.strip()
+    ] or [
+        "https://northlinesupplies.com", "https://www.northlinesupplies.com",
+        "https://northline-87s.pages.dev", "https://*.northline-87s.pages.dev",
+        "http://localhost:5174", "http://127.0.0.1:5174", "http://localhost:4173",
+    ]
+    # Wholesale leads the chat qualifies (50+ kits a month) are emailed here (Jordan,
+    # 2026-11-29: "Me and Daniel"). Defaults to REPORT_EMAIL, which is both of them.
+    wholesale_emails: list[str] = [
+        e.strip() for e in os.environ.get("WHOLESALE_EMAIL", "").split(",") if e.strip()
+    ] or [
+        e.strip() for e in (os.environ.get("REPORT_EMAIL", "") or os.environ.get("GMAIL_USER", "")).split(",") if e.strip()
+    ]
+    # Daniel's booking page, once he has one. Empty: Lily collects preferred times and
+    # Daniel confirms. Set: she also hands out this link so they can pick a time.
+    wholesale_booking_url: str = os.environ.get("WHOLESALE_BOOKING_URL", "").strip()
 
     # ── Restart safeguards (HANDOFF §39, 2026-11-19) ─────────────────────────
     # LOT GATE. A SKU is sellable at a warehouse only while the Airtable `Lots`

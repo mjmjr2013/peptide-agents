@@ -153,8 +153,12 @@ def _parse_json(text: str) -> dict | None:
 
 
 def _excluded(phone: str) -> bool:
-    """Warehouse / operator / supplier numbers are not customer threads."""
+    """Warehouse / operator / supplier numbers are not customer threads. Neither are
+    website chats ("web:<chat id>", agents/web_chat.py): they follow different rules
+    (no orders, no price-list sends), so this WhatsApp rubric would misjudge them."""
     import re
+    if str(phone or "").startswith("web:"):
+        return True
     d = re.sub(r"\D", "", phone or "")[-10:]
     others = [settings.warehouse_whatsapp, settings.supplier_whatsapp] + settings.operator_numbers
     return any(d and re.sub(r"\D", "", n or "")[-10:] == d for n in others)

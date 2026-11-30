@@ -572,6 +572,23 @@ def start_webhook_server(port: int = 5000):
             resp.headers["Cache-Control"] = "public, max-age=60"
             return resp
 
+        # Lily on the website (HANDOFF §45): the chat widget on northlinesupplies.com.
+        # Questions and the wholesale desk only; CORS limited to the site's own pages
+        # (WEB_CHAT_ORIGINS), rate-limited, WEB_CHAT_ENABLED=off closes it.
+        @app.route("/api/web/chat", methods=["POST", "OPTIONS"])
+        def web_chat():
+            from agents import web_chat as _chat
+            # an oversized body is never parsed: it arrives as {} and is refused as a bad request
+            small = (request.content_length or 0) <= _chat.MAX_BODY
+            data = request.get_json(silent=True) if small and request.method == "POST" else None
+            body, status, headers = _chat.respond(request.method, request.headers, data,
+                                                  request.remote_addr or "")
+            resp = jsonify(body) if body is not None else app.response_class(status=status)
+            resp.status_code = status
+            for k, v in headers.items():
+                resp.headers[k] = v
+            return resp
+
         # Fulfillment report scheduler (daily manifest + weekly bulk) runs in-process.
         threading.Thread(target=run_report_scheduler, daemon=True).start()
         print("[Main] Report scheduler started (daily manifest + weekly bulk)")

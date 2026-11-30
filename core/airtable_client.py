@@ -143,14 +143,17 @@ class AirtableClient:
     # ── Leads ──────────────────────────────────────────────────────────────
 
     def create_lead(self, name: str, email: str, phone: str, buyer_type: str,
-                    source: str, campaign_id: str | None = None, notes: str = "") -> dict:
+                    source: str, campaign_id: str | None = None, notes: str = "",
+                    status: str = "New") -> dict:
+        # `status`: the website chat's wholesale desk (agents/web_chat.py) creates its
+        # leads already "Qualified" — one write, not a create plus an update.
         fields: dict = {
             "Name": name,
             "email": email,
             "phone": phone,
             "buyer_type": buyer_type,
             "source": source,
-            "status": "New",
+            "status": status,
             "notes": notes,
         }
         if campaign_id:

@@ -7,8 +7,10 @@ import '@fontsource-variable/jetbrains-mono';
 import '../../styles/base.css';
 import '../../styles/components.css';
 import '../../styles/gate.css';
+import '../../styles/chat.css';
 import { initChrome } from './ui.js';
 import { initGate } from './gate.js';
+import { initChat } from './chat.js';
 import { initMotion, reveals, splitHeadings } from './motion.js';
 import { SITE } from './config.js';
 import { loadStock } from './stock.js';
@@ -19,6 +21,7 @@ export function boot({ smooth = true } = {}) {
   initMotion({ smooth });
   initChrome();
   initGate();                       // research use only, 21+ (lib/gate.js)
+  initChat();                       // Lily, once the gate is passed (lib/chat.js)
   // Until the card gateway is live, copy that promises card checkout says so.
   if (SITE.payments.card.mode === 'off') {
     const swap = {
