@@ -1537,6 +1537,17 @@ def notify_factory_for_order(order_id: str) -> bool:
     return ok
 
 
+def _take_stock(order_id: str) -> None:
+    """Count a just-paid order's vials off its US lot(s), once (core/inventory.py,
+    HANDOFF §46). Never raises: the payment is already recorded and the customer
+    told; a failure here is picked up by the hourly stock sweep."""
+    try:
+        from core import inventory
+        inventory.take_for_order(order_id)
+    except Exception as e:
+        print(f"[MessagingAgent] stock count failed: {e!r}")
+
+
 def handle_inbound(from_phone: str, body: str, name: str = "", media: list | None = None) -> str:
     print(f"[MessagingAgent] Inbound from {from_phone}: {body!r}"
           + (f" +{len(media)} media" if media else ""))
@@ -1835,6 +1846,10 @@ def handle_inbound(from_phone: str, body: str, name: str = "", media: list | Non
                     conv.append({"role": "assistant", "content": msg})
                     save_conversation(phone, conv)
                     _send_to_prospect(phone, msg)
+                    if res:
+                        # Count the vials off the US lot(s) now that the payment is
+                        # recorded — after the customer is told (HANDOFF §46).
+                        _take_stock(pend["order_id"])
                 except Exception as e:
                     print(f"[MessagingAgent] background verify failed: {e!r}")
                 finally:

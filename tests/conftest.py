@@ -20,3 +20,18 @@ def _lot_gate_off_by_default(monkeypatch):
     stock._reset_for_tests()
     yield
     stock._reset_for_tests()
+
+
+@pytest.fixture(autouse=True)
+def _stock_counting_off_by_default(monkeypatch):
+    """Stock counting (core.inventory, HANDOFF §46) asks live Airtable whether its
+    fields exist before it does anything. Off under test, so a paid order in any
+    other test never reaches Airtable; tests/test_inventory.py turns it on with fakes."""
+    from core import inventory
+    calls = []
+    monkeypatch.setattr(inventory, "enabled", lambda: False)
+    monkeypatch.setattr(inventory, "_missing_fields", lambda: calls.append(1) or [])
+    inventory._schema.update(ok=False, checked_at=0.0, missing=[])
+    yield
+    inventory._schema.update(ok=False, checked_at=0.0, missing=[])
+    assert not calls, "a test reached live Airtable (core.inventory._missing_fields)"

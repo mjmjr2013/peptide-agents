@@ -4,7 +4,10 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §45 FIRST — it is the newest** (Lily answers questions in an AI
+**Last updated 2026-11-29. Read §46 FIRST — it is the newest** (automatic stock counting for the
+US warehouse: paid orders count vials off their lot in Airtable `Lots.vials_remaining`, an empty lot
+goes `sold out` by itself, ops get low-stock / sold-out / oversold emails; exactly once per order via
+`Orders.stock_taken`; `core/inventory.py`). **Then §45** (Lily answers questions in an AI
 chat on the website — `agents/web_chat.py`, `POST /api/web/chat`, no orders, research-use rules
 enforced twice, kill switch `WEB_CHAT_ENABLED=off`; a `/wholesale/` page where 50+ kit/month buyers
 are qualified and their details + preferred call times go to Jordan and Daniel as an Airtable Lead
@@ -3607,3 +3610,121 @@ possible follow-up — not built.
   Railway was live.
 - Test traffic in Airtable `Messages`: `web:deploych` (curl) and one `web:` chat from the preview test.
 - 1683 passed in the main checkout with the uncommitted §36–38 label work present.
+
+## 46. Automatic stock counting for the US warehouse (2026-11-29)
+
+**Why.** Jordan asked how the site knows what is in stock and how to keep that accurate as
+product arrives. §45's answer was the `Lots` table: a released lot with a report means "in
+stock", and **nothing counts** — so the website, WhatsApp Lily and web Lily keep selling a
+product after its last vial has gone, until someone remembers to set the lot `sold out`. This
+section makes the count real: a paid order takes its vials off its US lot, an empty lot goes
+`sold out` by itself, and ops get an email when a product runs low, runs out or is oversold.
+Code: `core/inventory.py` (new), a small rule in `core/stock.py`, two hooks, an hourly sweep.
+
+### The unit is the vial
+- The US warehouse sells single vials and kits of 10, so the count is in **vials** (kit = 10).
+- New field **`Lots.vials_remaining`** (number) = vials left to sell in that lot. **Blank** means
+  nobody has counted it down yet, so it starts at `kits_received × 10`. **Both blank**: the lot is
+  not counted — it sells exactly as before §46, until set `sold out` by hand — and the daily health
+  email lists it (a real lot released without a count would never sell out by itself; `TEST-…`
+  lots are left out of that nag).
+- WhatsApp orders are always whole kits (`Order Items.kits`, Lily's `quantity_kits` is an integer)
+  → kits × 10. A future website line may carry `vials` on its Order Item; that wins.
+- **China lots are not counted** — the §39 rule is unchanged there.
+
+### Exactly once per order, when payment is confirmed
+- An order becomes paid in two code paths — the payment watcher (`check_awaiting_payments`) and
+  the reactive "I paid" check (`_verify_later` in `handle_inbound`). Both now call
+  `inventory.take_for_order(order_id)` right after `mark_order_paid` succeeds, and only then —
+  **after** the customer has been told, so a slow Airtable never delays "payment received". The
+  watcher passes the fields it already holds, so a China order costs no API call.
+- A third way: a human sets `payment_status = paid` in Airtable after a §27 near-miss review. No
+  code runs, so **`inventory.sweep()`** runs hourly on the canary beat (`main.py`): paid US orders
+  created since 2026-11-29 whose `stock_taken` is empty or PENDING. One read an hour.
+- New field **`Orders.stock_taken`** (long text) is the idempotency record: non-empty means
+  "already counted", and it says what was taken, e.g.
+  `RT10 −20 vials: L-0412 100→80` / `counted 2026-11-29T20:01:05Z`.
+- Orders created before 2026-11-29 are never counted (`COUNTING_SINCE`). Checked live before
+  shipping: no US order had ever been paid, and none was awaiting, so there was no backlog.
+
+### Which lot it comes off
+- The lot(s) recorded on the order item when it was sold (§39 traceability) first, then any other
+  released, counted US lot of that SKU, oldest `received` first.
+- **Oversold**: more vials paid for than the counted lots hold. The count stops at 0 (never
+  negative), the order's record says `SHORT n`, ops get an OVERSOLD email. It can happen: a quote
+  stays valid up to 14 days and stock is checked when it is quoted, so two buyers can be quoted the
+  last kit. The payment is real, so a human decides (ship when stock comes, or refund).
+- If an uncounted released lot of that SKU is still on sale, the remainder is put down to it
+  ("not counted"), not to a shortage.
+
+### Sold out by itself — and the gate keeps failing closed
+- At 0 the same write sets the lot `sold out`. The take's own read of `Lots` (with its writes
+  applied) is handed to the gate (`stock.apply_read`), so **this process stops selling it at
+  once**, with no extra API call; the website follows within ~2 minutes (its 60 s caches).
+- `stock.parse_lots`: **a counted US lot at 0 or below is never on sale, whatever its status
+  says** — it is listed as ignored ("count is 0") in the daily email. A status write that failed
+  cannot keep an empty lot selling.
+- Everything else in §39 is unchanged: unreadable `Lots` → last good read for 6 h → nothing.
+
+### Three writes, so a crash can be finished and never repeated
+1. **Claim**: `stock_taken = "PENDING <time> …"` + the plan (each lot's before → after) as JSON.
+2. **The lots**: one batch write of absolute numbers (`sold out` at 0).
+3. **The record**: `stock_taken` rewritten as the plain text above.
+
+A crash, deploy or Airtable error between 1 and 3 leaves PENDING. The sweep finishes it once it is
+2 minutes old: each lot at `after` → that write landed; at `before` → applied now; anything else →
+the lot moved for another reason, so `stock_taken` becomes `CHECK BY HAND — …` and ops are
+emailed once. Never a guess. Takes run one at a time in the process (`_lock`) because the count is
+read-modify-write and Airtable has no atomic decrement. Remaining risk, accepted: a human editing a
+lot's count in the same second as a sale.
+
+### Emails — never WhatsApp
+To `settings.operator_emails` (unset → `REPORT_EMAIL`, Jordan + Daniel). One email per order, the
+worst first: **OVERSOLD**, **Sold out** (or "its counted lots are empty, but lot X is not counted, so
+it is STILL ON SALE"), **Low stock** — a product's counted vials (all its US lots together) crossing
+**`LOW_STOCK_VIALS` = 20** (two kits). Sent on the crossing only, not on every later sale. **My call,
+flag if wrong**: 20 vials for every product; set `LOW_STOCK_VIALS` in Railway to change it.
+
+### Switches, quota, failure
+- Counting runs only once **both** fields exist. It asks for each field on one record (data API —
+  NOT the schema API, whose scope the app's token may not have; same reasoning as §32's
+  `payout_fields_missing`). Missing → off, re-checked hourly, and the daily health email says
+  "Stock counting is OFF". So the deploy and the field creation can happen in either order.
+- **`STOCK_COUNT=off`** in Railway stops counting entirely (escape hatch). The gate's zero rule
+  stays on either way.
+- Per paid US order: the order, its items (one call), `Lots` (one call — also the gate refresh),
+  three writes. The sweep: one read an hour.
+- `take_for_order` and `sweep` never raise into the payment flow; an error is logged, and the
+  sweep retries.
+
+### Operating it
+- **New stock**: Airtable → `Lots` → new row: lot, SKU, warehouse **US**, `kits_received` (or
+  `vials_remaining` for loose vials), attach or link the report, status `released`.
+- **Recount**: set `vials_remaining` to what is on the shelf **and not yet promised to a paid
+  order** — paid-but-unshipped orders have already come off the count.
+- **Refund / cancelled order**: add its vials back to the lot by hand (`stock_taken` on the order
+  says which lot and how many).
+- **CHECK BY HAND** on an order: fix the lot's count, then replace that text with a short note.
+- `python3 tools/restart_audit.py` (read-only) now lists each released US lot's count.
+- Fields: `python3 tools/add_stock_count_fields.py` (`--check` is read-only).
+  `tools/create_lots_table.py` includes `vials_remaining` for a fresh base.
+- TEST lots: `python3 tools/checkout_test_lots.py --count N` gives every TEST lot N vials.
+
+### Tests
+`tests/test_inventory.py` (40): count rules, the gate's zero rule, which lots, oversold, uncounted,
+exactly once (three writes, items in one read, a second call writes nothing), sold out → off sale at
+once with no extra read, China at zero API calls, crash recovery (landed / not landed / moved /
+still in flight), the sweep's formula and single read, both payment paths call it and only after a
+recorded payment (reactive: after the customer is told), email-only alerts, the field probe is a
+read, the health email, the tools. `tests/conftest.py` turns counting OFF for every other test and
+fails any test that reaches live Airtable through it.
+
+### Not done / follow-ups
+- **Quantity at quote time.** Lily (and the site) still only ask "is it on sale?", not "are there N
+  left?". A 3-kit order with one kit left is taken and flagged OVERSOLD when paid. Refusing it up
+  front means new customer-facing copy — Jordan's call.
+- **WhatsApp cannot take single vials.** Lily's order JSON is whole kits (`quantity_kits`, an
+  integer; `int(0.1)` drops the line), so a website single-vial cart handed to WhatsApp cannot be
+  placed as vials. Pre-existing, not touched here.
+- **The card endpoint** (`POST /api/web/orders`, not built) must call `take_for_order` when a card
+  order is paid, and write `vials` on each Order Item for single-vial lines.

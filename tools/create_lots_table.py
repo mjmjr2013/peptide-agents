@@ -15,8 +15,12 @@ HOW THE TEAM USES THE TABLE — one row per lot of one SKU at one warehouse:
     status     received → testing → released (or failed) → sold out
     lab        which lab made it
     coa        the third-party test report (attach the PDF), or put a link in coa_url
+    kits_received / vials_remaining   (US) how many came in / how many vials are left
 A lot is ON SALE only while status = released AND a report is attached or
 linked. Everything else is out of stock to Lily, whatever the price sheet says.
+A US lot with a count is counted down by paid orders and goes `sold out` at zero
+by itself (HANDOFF §46; tools/add_stock_count_fields.py adds the two fields to an
+existing base).
 """
 from __future__ import annotations
 
@@ -45,6 +49,7 @@ LOTS_FIELDS = [
     {"name": "tested_by", "type": "singleLineText"},
     {"name": "received", "type": "date", "options": {"dateFormat": {"name": "iso"}}},
     {"name": "kits_received", "type": "number", "options": {"precision": 0}},
+    {"name": "vials_remaining", "type": "number", "options": {"precision": 0}},   # §46
     {"name": "notes", "type": "multilineText"},
 ]
 

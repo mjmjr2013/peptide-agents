@@ -257,6 +257,16 @@ class Settings:
     # hatch, not a mode to run in.
     lot_gate: bool = os.environ.get("LOT_GATE", "on").strip().lower() not in ("0", "off", "false", "no")
 
+    # STOCK COUNTING (HANDOFF §46, 2026-11-29). Paid orders count vials off their
+    # US lot (Lots.vials_remaining) and an empty lot goes `sold out` by itself,
+    # instead of selling on until someone flips it by hand. It only runs once the
+    # two Airtable fields exist (core/inventory.py checks); "off" stops it entirely
+    # — an escape hatch. The gate still never sells a counted lot that is at zero.
+    stock_count: bool = os.environ.get("STOCK_COUNT", "on").strip().lower() not in ("0", "off", "false", "no")
+    # Ops are emailed once when a product's counted vials at the US warehouse drop
+    # to this many or fewer (20 = two kits). Email only — never WhatsApp.
+    low_stock_vials: int = _env_int("LOW_STOCK_VIALS", 20)
+
     # An order still `awaiting` payment this many days after it was created is
     # expired (payment_status -> failed) by the payment watcher, unless it was
     # flagged for manual payment review. Old quotes otherwise sit in the matcher

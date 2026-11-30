@@ -24,6 +24,14 @@ FAILURE MODES, chosen on purpose:
 
 A released row missing its SKU, warehouse or report is IGNORED, never
 half-trusted, and reported by `status()` so the restart audit shows it.
+
+COUNTS (HANDOFF §46, 2026-11-29). A US lot can also carry how many vials are
+left (`vials_remaining`; blank means "start from kits_received x 10"). Paid
+orders count it down (core/inventory.py) and set the lot `sold out` at zero.
+The gate's share of that is one rule: a counted US lot at zero or below is
+never on sale, whatever its status says — so even a status write that failed
+cannot keep an empty lot selling. A lot with no count at all sells exactly as
+before, until a human sets it sold out.
 """
 from __future__ import annotations
 
@@ -34,6 +42,10 @@ from config import settings
 
 LOTS_TABLE = "Lots"
 RELEASED = "released"
+SOLD_OUT = "sold out"
+COUNT_FIELD = "vials_remaining"   # live count of a lot, in vials (HANDOFF §46)
+KIT_VIALS = 10                    # a kit is ten vials, at both warehouses
+COUNTED_WAREHOUSES = ("us",)      # where lots are counted; China lots keep the §39 rule
 CACHE_SECONDS = 300            # re-read Airtable at most every 5 minutes
 RETRY_SECONDS = 30             # ...but retry sooner while there is no good read at all
 STALE_OK_SECONDS = 6 * 3600    # how long a last-good read outlives failures
@@ -51,6 +63,7 @@ _state: dict = {
     "tried_at": 0.0,       # monotonic time of the last attempt
     "lots": {},            # {"china": {"RT10": ["LOT-A", ...]}, "us": {...}}
     "rejected": [],        # released rows we refused to trust, with the reason
+    "uncounted": [],       # released US lots on sale with no count (§46) — never sell out alone
     "error": "",           # last read error, "" when the last read worked
 }
 
@@ -85,6 +98,29 @@ def has_report(fields: dict) -> bool:
     return url.lower().startswith(("http://", "https://"))
 
 
+def _number(value) -> float | None:
+    """An Airtable number cell, or None for blank / anything that is not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def lot_count(fields: dict) -> int | None:
+    """Vials left in a lot, or None when the lot is not counted (HANDOFF §46).
+
+    `vials_remaining` is the live count. Blank means nobody has counted the lot
+    down yet, so it starts at `kits_received` x 10. Both blank: not counted — the
+    lot sells until a human sets it sold out, exactly as before counting existed.
+    """
+    left = _number(fields.get(COUNT_FIELD))
+    if left is not None:
+        return int(left)
+    kits = _number(fields.get("kits_received"))
+    if kits is not None:
+        return int(round(kits * KIT_VIALS))
+    return None
+
+
 def parse_lots(records: list[dict]) -> tuple[dict, list[dict]]:
     """Airtable `Lots` rows → ({warehouse: {sku: [lot, ...]}}, rejected).
 
@@ -100,9 +136,12 @@ def parse_lots(records: list[dict]) -> tuple[dict, list[dict]]:
         lot = _text(f.get("lot"))
         sku = _text(f.get("sku")).upper()
         wh = normalize_warehouse(f.get("warehouse"))
+        left = lot_count(f) if wh in COUNTED_WAREHOUSES else None
         why = ("no lot number" if not lot else "no SKU" if not sku
                else "warehouse is not China or US" if not wh
-               else "no test report (coa / coa_url)" if not has_report(f) else "")
+               else "no test report (coa / coa_url)" if not has_report(f)
+               else "count is 0 (vials_remaining) — set it to sold out, or correct the count"
+               if left is not None and left <= 0 else "")
         if why:
             rejected.append({"id": rec.get("id", ""), "lot": lot, "sku": sku, "reason": why})
             continue
@@ -110,6 +149,25 @@ def parse_lots(records: list[dict]) -> tuple[dict, list[dict]]:
         if lot not in lots[wh][sku]:
             lots[wh][sku].append(lot)
     return lots, rejected
+
+
+def uncounted_lots(records: list[dict]) -> list[dict]:
+    """Lots on sale at a counted warehouse that carry no count at all (§46).
+
+    They sell exactly as before counting existed — until a human sets them sold
+    out — so the daily health email lists them: a real lot released without
+    kits_received or vials_remaining would never sell out by itself."""
+    lots, _ = parse_lots(records)
+    on_sale = {(wh, sku, lot) for wh, skus in lots.items()
+               for sku, names in skus.items() for lot in names}
+    out = []
+    for rec in records:
+        f = rec.get("fields", {})
+        wh = normalize_warehouse(f.get("warehouse"))
+        lot, sku = _text(f.get("lot")), _text(f.get("sku")).upper()
+        if wh in COUNTED_WAREHOUSES and (wh, sku, lot) in on_sale and lot_count(f) is None:
+            out.append({"lot": lot, "sku": sku, "warehouse": wh})
+    return out
 
 
 def _read_airtable() -> list[dict]:
@@ -157,16 +215,34 @@ def _do_read(reader) -> None:
     try:
         records = (reader or _read_airtable)()
         lots, rejected = parse_lots(records)
+        uncounted = uncounted_lots(records)
     except Exception as e:  # noqa: BLE001 — any failure is a failed read
         with _lock:
             _state["error"] = repr(e)[:300]
         print(f"[Stock] Lots table read FAILED: {e!r}")
         return
     with _lock:
-        _state.update(loaded_at=now, lots=lots, rejected=rejected, error="")
+        _state.update(loaded_at=now, lots=lots, rejected=rejected, uncounted=uncounted, error="")
     if rejected:
         print(f"[Stock] {len(rejected)} released lot row(s) ignored: "
               + "; ".join(f"{r['lot'] or '?'} ({r['reason']})" for r in rejected[:5]))
+
+
+def apply_read(records: list[dict]) -> None:
+    """Treat Lots rows another caller has just read (and updated) as a fresh read.
+
+    core/inventory.py reads the whole Lots table to count an order down; handing
+    the result here costs no API call and makes this process stop selling a lot
+    it just emptied at once, instead of at the next 5-minute refresh.
+    """
+    if not _read_lock.acquire(timeout=READ_WAIT_SECONDS):
+        return                      # a read is stuck in flight; the next refresh catches up
+    try:
+        with _lock:
+            _state["tried_at"] = time.monotonic()
+        _do_read(lambda: records)
+    finally:
+        _read_lock.release()
 
 
 def _current() -> dict | None:
@@ -230,9 +306,10 @@ def status() -> dict:
             "error": _state["error"],
             "released": {wh: len(skus) for wh, skus in _state["lots"].items()},
             "rejected": list(_state["rejected"]),
+            "uncounted": list(_state["uncounted"]),
         }
 
 
 def _reset_for_tests() -> None:
     with _lock:
-        _state.update(loaded_at=0.0, tried_at=0.0, lots={}, rejected=[], error="")
+        _state.update(loaded_at=0.0, tried_at=0.0, lots={}, rejected=[], uncounted=[], error="")

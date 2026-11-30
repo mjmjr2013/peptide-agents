@@ -164,6 +164,7 @@ def check_awaiting_payments() -> dict:
         return {"awaiting": 0, "paid": 0}
     paid = 0
     expired = 0
+    counted = 0
     for o in awaiting:
         f = o["fields"]
         coin = (f.get("coin") or "").upper()
@@ -238,7 +239,16 @@ def check_awaiting_payments() -> dict:
                 "ref": f.get("order_ref", ""),
             }
             _notify_paid(phone)
-    return {"awaiting": len(awaiting), "paid": paid, "expired": expired}
+        # Stock: count this order's vials off its US lot(s) — once (HANDOFF §46).
+        # After the customer is told, so a slow Airtable never delays that. A
+        # China order is skipped from the fields we already hold (no API call);
+        # a failure here is retried by the hourly stock sweep.
+        try:
+            from core import inventory
+            counted += inventory.take_for_order(o["id"], fields=f).get("status") == "taken"
+        except Exception as e:
+            print(f"[PayWatch] stock count failed: {e!r}")
+    return {"awaiting": len(awaiting), "paid": paid, "expired": expired, "counted": counted}
 
 
 if __name__ == "__main__":

@@ -10,7 +10,10 @@ EVERYONE, on the website and through Lily.
     python3 tools/checkout_test_lots.py --check   # read-only: list the test lots
     python3 tools/checkout_test_lots.py           # create any that are missing (released)
     python3 tools/checkout_test_lots.py --end     # set every test lot to `sold out`
+    python3 tools/checkout_test_lots.py --count 10  # give every test lot 10 vials (HANDOFF §46)
 
+With a count, a test order is counted down like a real one and the lot goes `sold out`
+by itself at zero (needs Lots.vials_remaining — tools/add_stock_count_fields.py).
 The site and Lily see a change within about five minutes. Prints lot names and statuses only.
 """
 from __future__ import annotations
@@ -62,6 +65,17 @@ def main(argv: list[str]) -> int:
         if recs:
             _call("PATCH", _url(), {"records": recs})
         print(f"set {len(recs)} test lot(s) to sold out")
+        return 0
+    if "--count" in argv:
+        try:
+            n = int(argv[argv.index("--count") + 1])
+        except (IndexError, ValueError):
+            print("usage: --count <vials>, e.g. --count 10")
+            return 1
+        recs = [{"id": r["id"], "fields": {"vials_remaining": max(n, 0)}} for r in rows]
+        for i in range(0, len(recs), 10):                 # Airtable: 10 records per request
+            _call("PATCH", _url(), {"records": recs[i:i + 10]})
+        print(f"set {len(recs)} test lot(s) to {max(n, 0)} vials")
         return 0
     have = {r["fields"].get("sku") for r in rows}
     new = [{"fields": {"lot": f"{TAG}-{sku}", "sku": sku, "warehouse": "US", "status": "released",

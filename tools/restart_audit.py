@@ -61,6 +61,13 @@ def main() -> int:
             from core.pricing import sells_at
             skus = [x for x in skus if sells_at(x, wh)]
             print(f"   On sale at {wh.upper():5s}: {len(skus)} SKU(s)" + (f" — {', '.join(skus)}" if skus else ""))
+        # US counts (HANDOFF §46): what each released lot has left to sell.
+        from core.inventory import lot_rows
+        for r in lot_rows(rows):
+            if r["warehouse"] == "us" and r["status"] == stock.RELEASED:
+                left = (f"{r['count']} vials left" if r["count"] is not None
+                        else "NOT counted — sells until set sold out by hand")
+                print(f"   US lot {r['lot'] or '?'} / {r['sku'] or '?'}: {left}")
         for r in rejected:
             print(f"   ⚠ IGNORED lot {r['lot'] or '?'} / {r['sku'] or '?'}: {r['reason']}")
         for wh, sku in stock.unknown_skus(lots):

@@ -120,6 +120,16 @@ def run_report_scheduler():
                         print(f"[Main/QA] {qn}")
                 except Exception as e:
                     print(f"[Main/QA] notifier FAILED: {e!r}")
+                # Stock counts (HANDOFF §46): paid US orders with no stock record
+                # yet — marked paid by hand, or an earlier count failed — and any
+                # interrupted count. One Airtable read an hour when all is well.
+                try:
+                    from core.inventory import sweep as stock_sweep
+                    sw = stock_sweep()
+                    if sw.get("found"):
+                        print(f"[Main/Stock] sweep {sw}")
+                except Exception as e:
+                    print(f"[Main/Stock] sweep FAILED: {e!r}")
             if last_balance_day != day:
                 check_twilio_balance()
                 from agents.health_monitor import check_airtable, check_stock

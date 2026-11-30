@@ -113,8 +113,10 @@ def check_stock() -> dict:
     With the gate on and no good read, NOTHING is sellable — Lily tells every
     buyer we are restocking. That is the safe failure, but it must not be a
     silent one, so ops are emailed. Released rows that were ignored (no
-    report, unknown warehouse, …) are listed in the same email, since a lot
-    someone meant to release is not on sale."""
+    report, unknown warehouse, count at zero, …) are listed in the same email,
+    since a lot someone meant to release is not on sale. So are US lots on sale
+    with no count (HANDOFF §46) — they would never sell out by themselves — and
+    stock counting being off for want of its Airtable fields."""
     from core import stock
     stock.refresh(force=True)
     st = stock.status()
@@ -133,6 +135,19 @@ def check_stock() -> dict:
         problems.append("Released lots for SKUs that warehouse's price sheet does not have "
                         "(typo, or a China-only SKU under US) — NOT on sale:\n" + "\n".join(
                             f"  - {sku} at {wh.upper()}" for wh, sku in unknown))
+    # Stock counting (HANDOFF §46): a US lot on sale with no count never sells out
+    # by itself, and counting does nothing at all while its fields are missing.
+    from core import inventory
+    if inventory.status()["enabled"] and not inventory.schema_ready():
+        problems.append("Stock counting is OFF: these Airtable fields do not exist yet — "
+                        + ", ".join(inventory.status()["missing"] or ["(schema unreadable)"])
+                        + ". Paid orders are not being counted off their lots. Create them with "
+                          "python3 tools/add_stock_count_fields.py.")
+    uncounted = [u for u in st.get("uncounted", []) if not inventory.is_test_lot(u["lot"])]
+    if uncounted:
+        problems.append("These US lots are on sale but NOT counted, so they will never sell out "
+                        "by themselves — fill in vials_remaining (or kits_received):\n" + "\n".join(
+                            f"  - lot {u['lot']} / {u['sku']}" for u in uncounted))
     if problems:
         _email("ALERT: lot gate — stock is not what you think", "\n\n".join(problems)
                + "\n\nReleased SKUs on sale now: " + json.dumps(st["released"]))
