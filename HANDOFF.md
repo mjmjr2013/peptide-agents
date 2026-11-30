@@ -4046,6 +4046,11 @@ payout skip, the weekly emails, the stock count, the operator alert, the lot gat
 vial orders, and the field tool. Every test was run against the old code: 79 failed there and 43
 passed (the ones pinning behaviour that must not change). `tests/conftest.py` keeps the column
 check off live Airtable.
+Suite: **1750 passed in the worktree; 1919 passed in the main checkout** with the uncommitted §36–38
+label work present. `main` was fast-forwarded to this commit, and the main checkout's `git status`
+was identical before and after: 315 entries, the same 151 staged renames. The card branch
+(`claude/adoring-germain-bbcf2d`, §48) merges into this one cleanly (`git merge-tree`, apart from
+HANDOFF), and **1885 passed on the merged tree**.
 
 ### Not done / follow-ups
 - **Paying Jason for vial orders is by hand.** US orders still go on Jason's manifest, his payout
