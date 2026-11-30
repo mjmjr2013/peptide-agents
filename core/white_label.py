@@ -6,8 +6,11 @@ THE RATE CARD (Jordan, 2026-11-29). One card for WhatsApp (Lily) and the website
 It replaces Daniel's 2026-08-17 card, which is kept below as CARD_2026_08_17 so the
 move is on the record (tests/test_white_label.py pins both).
 
-  * Labels WITH the peptides they go on: one label per vial bought, ten per kit, and
-    applying them is free. This is the deal we push.
+  * Labels WITH the peptides they go on: one label per vial bought, ten per kit. This is
+    the deal we push. Since 2026-11-29 (later the same day) we do NOT apply them: the
+    labels ship SEPARATELY, free, about 16 days after the proof, so the peptides are not
+    held back (Jordan: "we want the peptides to get to them fast"). Applying them in-house
+    waits until we have our own printer.
   * Labels ON THEIR OWN (Jordan, later the same day — he reversed "no label-only
     orders"): printed and shipped to the customer unapplied, for their own vials, at
     LABELS_ONLY_MULTIPLIER (2x) the card rate on the same tiers — $1.00 / $0.80 / $0.60 /
@@ -101,7 +104,7 @@ def labels_only_rate(total_labels: int) -> float:
 
 def quote_order(applied_labels: int, labels_only: int = 0) -> dict:
     """Both kinds of label on one order: `applied_labels` go on vials bought from us
-    (card rate, applied free), `labels_only` are printed and shipped on their own
+    (card rate; the labels ship separately, free), `labels_only` are printed and shipped on their own
     (double). ONE tier for the whole order, from every label on it."""
     a, b = int(applied_labels), int(labels_only)
     rate = rate_for(a + b)
@@ -119,13 +122,12 @@ def table_text() -> str:
         rows.append(f"    {band} labels on the order: ${rate:.2f} per label")
     return (
         "WHITE LABEL (the customer's own label on the vials) — quote EXACTLY these rates, never discount:\n"
-        f"  ON VIALS THEY BUY FROM US — the best deal: one label per vial, {LABELS_PER_KIT} per kit, "
-        f"and we apply them for free. There is NO minimum.\n"
+        f"  FOR VIALS THEY BUY FROM US — the best deal: one label per vial, {LABELS_PER_KIT} per kit, "
+        f"and the labels ship free. There is NO minimum.\n"
         "  Every product, strength and design costs the same: ONE price per label for the whole\n"
         "  order, set by how many labels are on it, and that price applies to every label:\n"
         + "\n".join(rows) + "\n"
         "  For example, 510 labels on an order are $0.40 each. There is no reprint discount.\n"
-        "  Products ship with the customer's branding already applied to the vials.\n"
         "  LABELS ON THEIR OWN (for the customer's own vials): we print them and ship them\n"
         "  unapplied, at DOUBLE the rate on the same tiers — "
         + " / ".join(f"${r * LABELS_ONLY_MULTIPLIER:.2f}" for _lo, _hi, r in TIERS)

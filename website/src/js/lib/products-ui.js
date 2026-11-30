@@ -189,7 +189,7 @@ function renderBody() {
       <div><span>Testing</span><b>Third-party, on a rolling basis · <a href="/coa/" style="text-decoration:underline;text-underline-offset:3px">lab results</a></b></div>
     </div>
     <a class="wl-link" href="/studio/?sku=${encodeURIComponent(sku)}">
-      <span><strong>Put your brand on this vial</strong><small>50¢ a label, applied free — no minimums</small></span>
+      <span><strong>Put your brand on this vial</strong><small>50¢ a label, no minimums — shipped free with your order</small></span>
       ${icons.arrow}
     </a>
     <p class="tiny muted" style="margin:18px 0 0">For laboratory research use only. Not for human or veterinary use.</p>`;

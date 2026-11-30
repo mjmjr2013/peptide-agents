@@ -22,3 +22,19 @@
 .ord-lines .line { grid-template-columns: 56px 1fr auto; padding: 12px 0; }
 .ord-lines .line-thumb { width: 56px; height: 66px; }
 @media (max-width: 760px) { .ord-grid { grid-template-columns: 1fr; } }
+
+/* Dark, like the checkout and the rest of the site (2026-11-29). */
+.dark .ord-mark { background: #fff; color: var(--navy-900); box-shadow: 0 24px 60px -24px rgba(128, 164, 200, .55); }
+.dark .ord-mark.is-wa { background: rgba(255, 255, 255, .08); color: #fff; box-shadow: 0 0 0 1px var(--hair-dark); }
+.dark .ord-id { background: rgba(255, 255, 255, .06); border-color: var(--hair-dark); color: var(--on-dark); }
+.dark .ord-banner { background: rgba(255, 196, 92, .08); border-color: rgba(255, 196, 92, .28); color: #ffe2ad; }
+.dark .ord-card { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)); border-color: var(--hair-dark); box-shadow: none; }
+.dark .ord-steps li { color: var(--on-dark-2); }
+.dark .ord-steps li b { color: #fff; }
+.dark .ord-steps .n { background: rgba(185, 213, 240, .12); color: var(--ice-300); }
+.dark .ord-lines .line { border-bottom-color: var(--hair-dark); }
+.dark .line-meta { color: var(--on-dark-3); }
+.dark .line-thumb { background: radial-gradient(70% 60% at 50% 45%, rgba(89, 128, 166, .3), transparent 75%), linear-gradient(180deg, #0b2248, #041430); }
+.dark .line-thumb.is-label { background: rgba(255, 255, 255, .06); }
+.dark .totals .row.muted { color: var(--on-dark-3); }
+.dark .totals .row.total { border-top-color: var(--hair-dark); }

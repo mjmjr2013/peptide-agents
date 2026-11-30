@@ -9,6 +9,8 @@ import { esc, restockingLines } from '../lib/ui.js';
 import { stockState, onStock } from '../lib/stock.js';
 import { cachedSnapshot, snapshot } from '../vial/snapshots.js';
 import { idbGet } from '../lib/idb.js';
+import { gateRecord, parseDob, ageOn, isoDate, MIN_AGE } from '../lib/gate.js';
+import { signaturePad } from '../lib/signature.js';
 
 boot({ smooth: false });
 
@@ -67,14 +69,63 @@ const RULES = {
   phone: (v) => v.replace(/\D/g, '').length >= 10,
   zip: (v) => /^\d{5}(-?\d{4})?$/.test(v.trim()),
 };
+// The signature name must be the shipping name, first and last (Jordan, 2026-11-29:
+// "very strong and buttoned up"). Case, spacing and punctuation do not matter.
+const normName = (v) => v.toLowerCase().replace(/[^a-z\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+const shippingName = () => normName(`${form.elements.ship_first?.value || ''} ${form.elements.ship_last?.value || ''}`);
 function ruleFor(name) {
   if (name === 'email') return RULES.email;
   if (name === 'phone') return RULES.phone;
   if (name.endsWith('zip')) return RULES.zip;
+  if (name === 'dob_m') return (v) => /^\d{1,2}$/.test(v) && +v >= 1 && +v <= 12;
+  if (name === 'dob_d') return (v) => /^\d{1,2}$/.test(v) && +v >= 1 && +v <= 31;
+  if (name === 'dob_y') return (v) => /^\d{4}$/.test(v);
+  if (name === 'sig_name') return (v) => normName(v).split(' ').length >= 2 && normName(v) === shippingName();
   return (v) => v.trim().length > 0;
 }
 
+// ── research use agreement: date of birth (21+) and signature ────────────────
+const dobField = $('[data-dob-field]');
+const dobInputs = ['dob_m', 'dob_d', 'dob_y'].map((n) => form.elements[n]);
+function dobValue() {
+  const [m, d, y] = dobInputs.map((el) => el.value.trim());
+  return y.length === 4 ? parseDob(m, d, y) : null;
+}
+function checkDob(show = true) {
+  const dt = dobValue();
+  const ok = !!dt && ageOn(dt) >= MIN_AGE;
+  if (show) {
+    dobField.classList.toggle('has-error', !ok);
+    $('[data-dob-error]').textContent = dt && !ok
+      ? `You must be ${MIN_AGE} or older to buy from Northline.`
+      : `Enter your date of birth. You must be ${MIN_AGE} or older.`;
+  }
+  return ok;
+}
+dobInputs.forEach((el, i) => el.addEventListener('input', () => {
+  el.value = el.value.replace(/\D/g, '');
+  if (el.value.length === el.maxLength && dobInputs[i + 1]) dobInputs[i + 1].focus();
+  if (dobField.classList.contains('has-error')) checkDob();
+}));
+
+const sigField = $('[data-sig-field]');
+const sigPadEl = $('.sig-pad');
+const sig = signaturePad($('[data-sig-pad]'), {
+  onChange: () => {
+    sigPadEl.classList.toggle('is-signed', !sig.isEmpty());
+    if (sigField.classList.contains('has-error')) checkSig();
+  },
+});
+function checkSig(show = true) {
+  const ok = !sig.isEmpty();
+  if (show) sigField.classList.toggle('has-error', !ok);
+  return ok;
+}
+$('[data-sig-clear]').addEventListener('click', () => sig.clear());
+$('[data-sig-date]').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
 function checkField(el, show = true) {
+  if (/^dob_/.test(el.name)) return true;          // the three parts are checked together: checkDob()
   const field = el.closest('.field');
   if (!field || el.closest('[hidden]')) return true;
   let ok = true;
@@ -84,10 +135,21 @@ function checkField(el, show = true) {
   return ok;
 }
 
-form.addEventListener('focusout', (e) => { if (e.target.matches('input, select')) checkField(e.target); });
+form.addEventListener('focusout', (e) => {
+  if (!e.target.matches('input, select')) return;
+  // the date of birth is judged once the visitor leaves the whole group with it filled in
+  if (/^dob_/.test(e.target.name)) {
+    if (!dobInputs.includes(e.relatedTarget) && dobInputs.every((x) => x.value)) checkDob();
+    return;
+  }
+  checkField(e.target);
+});
 form.addEventListener('input', (e) => {
   const f = e.target.closest('.field');
   if (f?.classList.contains('has-error')) checkField(e.target);
+  // the signature has to match the shipping name, so re-check it when either changes
+  const sigName = form.elements.sig_name;
+  if (/^ship_(first|last)$/.test(e.target.name) && sigName.closest('.field').classList.contains('has-error')) checkField(sigName);
   saveForm();
 });
 form.addEventListener('change', (e) => { if (e.target.matches('select, [type=checkbox]')) { checkField(e.target); saveForm(); } });
@@ -96,13 +158,19 @@ form.addEventListener('change', (e) => { if (e.target.matches('select, [type=che
 function saveForm() {
   const data = {};
   $$('input, select', form).forEach((el) => {
-    if (!el.name || el.closest('.card-fields')) return;
+    // statements and the signature are given fresh for every order, never remembered
+    if (!el.name || el.closest('.card-fields') || /^(att_|sig_)/.test(el.name)) return;
     data[el.name] = el.type === 'checkbox' ? el.checked : el.value;
   });
-  delete data.ack;
   try { sessionStorage.setItem(FORM_KEY, JSON.stringify(data)); } catch { /* ignore */ }
 }
 function restoreForm() {
+  // the date of birth given at the research-use gate, if there is one
+  const gate = gateRecord();
+  if (gate?.dobDate) {
+    const d = gate.dobDate;
+    [d.getMonth() + 1, d.getDate(), d.getFullYear()].forEach((v, i) => { dobInputs[i].value = String(v).padStart(i < 2 ? 2 : 4, '0'); });
+  }
   let data = null;
   try { data = JSON.parse(sessionStorage.getItem(FORM_KEY) || 'null'); } catch { /* ignore */ }
   if (!data) return;
@@ -117,7 +185,7 @@ function restoreForm() {
 function lineThumb(l) {
   const qty = l.type === 'product' && l.qty > 1 ? `<span class="qty-badge">${l.qty}</span>` : '';
   if (l.type !== 'product') return `<div class="line-thumb is-label">${l.preview ? `<img src="${l.preview}" alt="">` : ''}</div>`;
-  const snap = cachedSnapshot(l.sku);
+  const snap = cachedSnapshot(l.sku, 'dark');
   const v = variant(l.sku);
   return `<div class="line-thumb ${snap ? '' : 'is-label'}"><img src="${snap || v.label}" alt="" data-sku="${l.sku}">${qty}</div>`;
 }
@@ -130,7 +198,7 @@ function summaryHTML(snap) {
         <div class="line-title">${esc(l.info.title)}</div>
         <div class="line-meta">${l.type === 'product'
           ? `${esc(l.info.meta)}${l.qty > 1 ? ` · ${money(l.price.each)} each` : ''}`
-          : `${l.info.items.map(esc).join('<br>')}<br>Labels ${money(l.price.labelFee)} · ${l.price.labels.toLocaleString()} × ${cents(l.price.rate)}, ${l.type === 'label-pack' ? 'shipped to you' : 'applied free'}`}</div>
+          : `${l.info.items.map(esc).join('<br>')}<br>Labels ${money(l.price.labelFee)} · ${l.price.labels.toLocaleString()} × ${cents(l.price.rate)}, ${l.type === 'label-pack' ? 'shipped to you' : 'shipped separately'}`}</div>
       </div>
       <div class="line-price">${money(l.price.total)}</div>
     </div>`).join('');
@@ -139,7 +207,7 @@ function summaryHTML(snap) {
     <div class="co-lines">${lines}</div>
     <div class="totals">
       <div class="row"><span>Subtotal</span><span>${money(snap.subtotal)}</span></div>
-      ${snap.shippingLines.map((x) => `<div class="row muted"><span>${esc(x.label)}</span><span>${money(x.usd)}</span></div>`).join('')}
+      ${snap.shippingLines.map((x) => `<div class="row muted"><span>${esc(x.label)}</span><span>${x.usd ? money(x.usd) : 'Free'}</span></div>`).join('')}
       <div class="row total"><span>Total</span><span>${money(snap.total)}</span></div>
     </div>
     ${labelNote(snap)}`;
@@ -147,17 +215,13 @@ function summaryHTML(snap) {
 
 function labelNote(snap) {
   if (!snap.hasLabelRun && !snap.hasLabelPack) return '';
-  const then = [
-    snap.hasLabelRun && 'labelled vials ship once the labels are applied',
-    snap.hasLabelPack && 'labels ordered on their own ship once they are printed',
-  ].filter(Boolean).join('; ');
-  return `<p class="co-note">Custom labels are printed to order, so this order takes about ${snap.labelDays} days. We email you a print proof of every label first — nothing is printed until you approve it — then ${then}.</p>`;
+  return `<p class="co-note">Custom labels are printed to order and ship separately, in about ${snap.labelDays} days. We email you a print proof of every label first — nothing is printed until you approve it.${snap.hasStockItems ? ' Your peptides ship right away at the speed you chose.' : ''}</p>`;
 }
 
 function upgradeThumbs(root) {
   $$('img[data-sku]', root).forEach((img) => {
-    if (cachedSnapshot(img.dataset.sku)) return;
-    snapshot(img.dataset.sku).then((url) => { if (url) { img.src = url; img.parentElement.classList.remove('is-label'); } });
+    if (cachedSnapshot(img.dataset.sku, 'dark')) return;
+    snapshot(img.dataset.sku, 'dark').then((url) => { if (url) { img.src = url; img.parentElement.classList.remove('is-label'); } });
   });
 }
 
@@ -256,10 +320,24 @@ function collect() {
   });
   const shipping = addr('ship_');
   const billingSame = form.elements.billingSame.checked;
+  const dob = dobValue();
+  const gate = gateRecord();
   return {
     contact: { email: v('email'), phone: v('phone'), company: v('company') },
     shipping,
     billing: billingSame ? shipping : addr('bill_'),
+    // The research-use agreement, as given and signed (Jordan, 2026-11-29).
+    attestation: {
+      dob: dob ? isoDate(dob) : null,
+      age21: form.elements.att_age21.checked,
+      researchUseOnly: form.elements.att_ruo.checked,
+      notDrugNotForHumanUse: form.elements.att_not_drug.checked,
+      qualifiedAndResponsible: form.elements.att_responsible.checked,
+      terms: form.elements.att_terms.checked,
+      signatureName: v('sig_name').replace(/\s+/g, ' '),
+      signedAt: new Date().toISOString(),
+      gateConfirmedAt: gate?.at || null,
+    },
   };
 }
 
@@ -268,6 +346,8 @@ function validateAll() {
     .filter((el) => !el.closest('[hidden]') && !el.closest('.card-fields'));
   let first = null;
   els.forEach((el) => { if (!checkField(el) && !first) first = el; });
+  if (!checkDob() && !first) first = dobInputs[0];
+  if (!checkSig() && !first) first = $('[data-sig-pad]');
   return first;
 }
 
@@ -332,7 +412,7 @@ async function buildPayload(token, info) {
     shippingSpeed: snap.hasStockItems ? snap.ship.id : null,
     ...info,
     payment: { method: 'card', token: token.token, card: { type: token.card?.type, last4: (token.card?.number || '').slice(-4) } },
-    acknowledged: { age21: true, researchUseOnly: true, terms: true, at: new Date().toISOString() },
+    acknowledged: { ...info.attestation, signatureImage: sig.toDataURL() },
     client: { subtotal: snap.subtotal, shipping: snap.shipping, total: snap.total, currency: 'USD' },
   };
 }
@@ -344,7 +424,7 @@ function rememberOrder(extra) {
     createdAt: new Date().toISOString(),
     subtotal: snap.subtotal, shipping: snap.shipping, total: snap.total,
     shipSpeed: snap.ship.id, shipName: snap.ship.name, shipDetail: snap.ship.detail,
-    shippingLines: snap.shippingLines, labelDays: snap.labelDays, hasPlain: snap.hasProducts,
+    shippingLines: snap.shippingLines, labelDays: snap.labelDays,
     hasLabelRun: snap.hasLabelRun,
     hasLabelPack: snap.hasLabelPack,
     hasProducts: snap.hasProducts || snap.hasLabelRun,
@@ -352,7 +432,7 @@ function rememberOrder(extra) {
       title: l.info.title,
       meta: l.type === 'product' ? l.info.meta : l.info.items.join(' · '),
       total: l.price.total,
-      image: l.type === 'product' ? (cachedSnapshot(l.sku) || variant(l.sku).label) : l.preview,
+      image: l.type === 'product' ? (cachedSnapshot(l.sku, 'dark') || variant(l.sku).label) : l.preview,
       qty: l.type === 'product' ? l.qty : 1,
     })),
   };
@@ -374,7 +454,10 @@ form.addEventListener('submit', async (e) => {
   if (method === 'crypto') {
     const name = `${info.shipping.firstName} ${info.shipping.lastName}`.trim();
     const s = info.shipping;
-    const message = `${orderMessage(snap, { name, email: info.contact.email })}\n\nShip to: ${name}, ${s.address1}${s.address2 ? `, ${s.address2}` : ''}, ${s.city}, ${s.state} ${s.zip}\nPhone: ${info.contact.phone}`;
+    const a = info.attestation;
+    const signed = new Date(a.signedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+    const message = `${orderMessage(snap, { name, email: info.contact.email })}\n\nShip to: ${name}, ${s.address1}${s.address2 ? `, ${s.address2}` : ''}, ${s.city}, ${s.state} ${s.zip}\nPhone: ${info.contact.phone}`
+      + `\n\nResearch use agreement: I am ${MIN_AGE}+ (date of birth given at checkout), I am buying for in-vitro laboratory research only — not for human or animal use — and I agree to the Terms of Service. E-signed by ${a.signatureName}, ${signed}.`;
     const url = waLink(message);
     window.open(url, '_blank', 'noopener');
     rememberOrder({ method: 'crypto', whatsappUrl: url, email: info.contact.email, name: info.shipping.firstName });
@@ -422,8 +505,8 @@ function render() {
   $('[data-ship-opts]').hidden = !snap.hasStockItems;
   const shipNote = $('[data-ship-note]');
   const notes = [];
-  if (snap.hasLabelRun || snap.hasLabelPack) notes.push(`Orders with custom labels take about ${snap.labelDays} days — the labels are printed to order.`);
-  if (snap.hasLabelPack) notes.push(`Labels on their own ship separately for a flat ${money(LABELS_ONLY_SHIPPING)}, with no overnight option.`);
+  if (snap.hasLabelRun || snap.hasLabelPack) notes.push(`${snap.hasStockItems ? 'Your peptides ship right away at the speed you choose. ' : ''}Custom labels are printed to order and ship separately, in about ${snap.labelDays} days${snap.hasLabelPack ? '' : ', free'}.`);
+  if (snap.hasLabelPack) notes.push(`Labels on their own ship for a flat ${money(LABELS_ONLY_SHIPPING)}, with no overnight option.`);
   shipNote.hidden = !notes.length;
   shipNote.textContent = notes.join(' ');
   const html = summaryHTML(snap);

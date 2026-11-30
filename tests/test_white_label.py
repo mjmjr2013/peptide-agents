@@ -62,7 +62,8 @@ def test_lily_is_given_the_new_card():
     text = wl.table_text()
     for price in ("$0.50", "$0.40", "$0.30", "$0.20", "$0.10"):
         assert price in text
-    assert "NO minimum" in text and "one label per vial" in text and "for free" in text
+    assert "NO minimum" in text and "one label per vial" in text and "the labels ship free" in text
+    assert "apply" not in text and "already applied" not in text     # we do not apply them (yet)
     for stale in ("Minimum 100", "$0.32", "$0.25", "per design", "repeat"):
         assert stale not in text, stale
 
@@ -75,7 +76,7 @@ def test_lilys_order_prompt_carries_the_card():
     # Labels on their own are sold since 2026-11-29 — and the peptides deal is pushed.
     assert "do not sell labels on their own" not in prompt
     assert "Labels can ALSO be bought on their own" in prompt
-    assert "half\n  price and we apply them for free" in prompt
+    assert "half\n  price and ship free" in prompt
     assert "the vial size (3 mL or 10 mL)" in prompt
 
 
@@ -112,14 +113,20 @@ def test_factory_job_still_asks_for_its_print_run():
     assert f"minimum {wl.FACTORY_MIN_PER_DESIGN} stickers per design" in spec
 
 
-def test_lily_knows_label_orders_take_16_days_and_labels_only_ship_for_50():
-    """Jordan, 2026-11-29: custom-label orders take about 16 days; labels alone ship for
-    $50 with no overnight option."""
+def test_lily_knows_labels_ship_separately_in_16_days():
+    """Jordan, 2026-11-29: labels ship SEPARATELY from the peptides ("we want the peptides
+    to get to them fast") and take about 16 days; free with peptides from us, $50 on their
+    own with no overnight option. We do not apply them yet."""
     import agents.messaging_agent as ma
     from core import shipping
     assert (shipping.LABEL_ORDER_DAYS, shipping.LABELS_ONLY_SHIPPING_USD) == (16, 50)
     p = ma._build_order_prompt("us")
-    assert "ANY order with custom labels takes about\n  16 days" in p
-    assert "Labels bought ON THEIR OWN ship separately for a flat $50" in p
-    assert "NO\n  overnight option for them" in p
-    assert "CUSTOM LABELS are the exception: they take about 16 days" in p
+    assert "We do NOT put the labels on the vials (not yet)" in p
+    assert "The labels ALWAYS ship SEPARATELY" in p
+    assert "the peptides ship right away at their normal shipping" in p
+    assert "follow in about 16 days" in p
+    assert "FREE when the labels come with peptides from us" in p
+    assert "ship for a flat $50 — there is NO overnight option for them" in p
+    assert "CUSTOM LABELS\n  are the exception: they are printed to order and ship separately, in about 16 days" in p
+    for stale in ("already applied", "apply them for free", "ANY order with custom labels takes"):
+        assert stale not in p, stale

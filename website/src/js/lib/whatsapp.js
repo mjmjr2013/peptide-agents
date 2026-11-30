@@ -12,9 +12,11 @@ const shipLabel = (o) => (o.id === 'standard' ? `standard, ${o.detail}` : o.name
 
 /** "$15 (standard, 2–5 business days) + $50 (labels on their own, about 16 days)". */
 function shippingText(snap) {
-  return snap.shippingLines.map((x) => (x.id === 'labels'
-    ? `${money(x.usd)} (labels on their own, no overnight, about ${snap.labelDays} days)`
-    : `${money(x.usd)} (${shipLabel(snap.ship)})`)).join(' + ');
+  return snap.shippingLines.map((x) => {
+    if (x.id !== 'labels') return `${money(x.usd)} (${shipLabel(snap.ship)})`;
+    return x.usd ? `${money(x.usd)} (labels, shipped separately, no overnight, about ${snap.labelDays} days)`
+      : `labels shipped separately (free, about ${snap.labelDays} days)`;
+  }).join(' + ');
 }
 
 export function orderMessage(snap, contact = {}) {
@@ -27,8 +29,8 @@ export function orderMessage(snap, contact = {}) {
       rows.push(`• Labels only "${l.brand}" — ${money(l.price.total)} (${l.price.labels} labels at ${cents(l.price.rate)} each, printed and shipped to me — not applied)`);
       for (const d of l.labels) rows.push(`    – ${[d.name, d.strength].filter(Boolean).join(' ')} × ${d.qty} labels (${d.vialMl} mL vial)`);
     } else {
-      rows.push(`• Custom label run "${l.brand}" — ${money(l.price.total)} (${l.price.labels} labels at ${cents(snap.labelRate)} each = ${money(l.price.labelFee)}, applied free)`);
-      for (const d of l.designs) rows.push(`    – ${displayName(d.sku)} × ${d.kits} kit${d.kits > 1 ? 's' : ''} (${d.kits * KIT_VIALS} labelled vials)`);
+      rows.push(`• Peptides + custom labels "${l.brand}" — ${money(l.price.total)} (${l.price.labels} labels at ${cents(snap.labelRate)} each = ${money(l.price.labelFee)}, labels shipped separately)`);
+      for (const d of l.designs) rows.push(`    – ${displayName(d.sku)} × ${d.kits} kit${d.kits > 1 ? 's' : ''} (${d.kits * KIT_VIALS} vials + ${d.kits * KIT_VIALS} labels)`);
     }
   }
   const fromStock = snap.hasProducts || snap.hasLabelRun;

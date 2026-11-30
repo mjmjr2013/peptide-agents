@@ -150,11 +150,12 @@ function collectAdapter({ number, expiry, cvv, onChange }) {
     CollectJS.configure({
       variant: 'inline',
       styleSniffer: false,
-      customCss: { 'font-family': font, 'font-size': '16px', color: '#0a1222', 'background-color': 'transparent', border: 'none', height: '48px', padding: '0' },
-      placeholderCss: { color: '#8a92a2' },
-      focusCss: { color: '#0a1222' },
-      invalidCss: { color: '#d9453c' },
-      validCss: { color: '#0a1222' },
+      // the checkout is dark (2026-11-29): light text inside the gateway's card fields
+      customCss: { 'font-family': font, 'font-size': '16px', color: '#f3f6fb', 'background-color': 'transparent', border: 'none', height: '48px', padding: '0' },
+      placeholderCss: { color: 'rgba(229, 237, 248, 0.5)' },
+      focusCss: { color: '#f3f6fb' },
+      invalidCss: { color: '#ff9b92' },
+      validCss: { color: '#f3f6fb' },
       fields: {
         ccnumber: { selector: `#${number.id}`, title: 'Card number', placeholder: '1234 1234 1234 1234' },
         ccexp: { selector: `#${expiry.id}`, title: 'Expiry date', placeholder: 'MM / YY' },

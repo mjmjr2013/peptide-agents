@@ -1,0 +1,51 @@
+/* ═══ Research-use gate — every page until confirmed (src/js/lib/gate.js) ═════ */
+.gate {
+  position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 20px; overflow-y: auto; overscroll-behavior: contain;
+  color: var(--on-dark);
+  background: radial-gradient(60% 50% at 50% 0%, rgba(21, 48, 92, .65), transparent 70%), rgba(2, 10, 25, .93);
+  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  animation: gate-in .5s var(--ease) both;
+}
+.gate.is-leaving { animation: gate-out .35s var(--ease) both; }
+@keyframes gate-in { from { opacity: 0; } }
+@keyframes gate-out { to { opacity: 0; } }
+.gate-panel {
+  width: min(100%, 520px); margin: auto; padding: clamp(24px, 4vw, 40px); border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .025));
+  border: 1px solid rgba(185, 213, 240, .18); box-shadow: 0 50px 100px -40px rgba(0, 0, 0, .9);
+  animation: gate-rise .7s var(--ease) both;
+}
+.gate-panel[hidden] { display: none; }
+@keyframes gate-rise { from { opacity: 0; transform: translateY(16px) scale(.985); } }
+.gate-logo { display: block; width: 92px; height: auto; margin-bottom: 18px; }
+.gate .eyebrow { color: var(--ice-300); }
+.gate-title { font-family: var(--font-display); font-size: clamp(28px, 4vw, 38px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; margin: 10px 0; }
+.gate-lede { margin: 0 0 22px; font-size: 15.5px; line-height: 1.55; color: var(--on-dark-2); }
+.gate-dob { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.gate-dob legend { padding: 0; margin-bottom: 8px; font-size: 13.5px; font-weight: 600; color: var(--on-dark-2); }
+.gate-dob-row { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 10px; }
+.gate .input { background: rgba(255, 255, 255, .05); border-color: var(--hair-dark); color: var(--on-dark); text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.gate .input::placeholder { color: var(--on-dark-3); letter-spacing: .08em; }
+.gate .input:hover { border-color: rgba(185, 213, 240, .35); }
+.gate .input:focus { border-color: var(--steel-400); box-shadow: 0 0 0 4px rgba(128, 164, 200, .2); }
+.gate-msg { min-height: 18px; margin: 8px 0 0; font-size: 13px; color: #ff9b92; }
+.gate-msg.is-ok { color: #7fe0b0; }
+.gate-checks { display: grid; gap: 10px; }
+.gate .check { padding: 14px 16px; border-radius: 16px; border: 1px solid var(--hair-dark); background: rgba(255, 255, 255, .03); color: var(--on-dark); transition: border-color .2s, background-color .2s; }
+.gate .check:hover { border-color: rgba(185, 213, 240, .3); }
+.gate .check:has(input:checked) { border-color: rgba(185, 213, 240, .5); background: rgba(185, 213, 240, .08); }
+.gate .check strong { display: block; font-size: 15px; }
+.gate .check small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--on-dark-2); }
+.gate .check small a { color: var(--ice-300); text-decoration: underline; text-underline-offset: 3px; }
+.gate .check .box { background: rgba(255, 255, 255, .06); border-color: rgba(185, 213, 240, .4); }
+.gate .check input:checked + .box { background: #fff; border-color: #fff; }
+.gate .check input:checked + .box svg { color: var(--navy-900); }
+.gate-count { margin: 16px 0 12px; text-align: center; font-size: 13px; color: var(--on-dark-3); font-variant-numeric: tabular-nums; }
+.gate [data-gate-enter]:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.gate-decline { display: block; margin: 14px auto 0; color: var(--on-dark-3); }
+.gate-decline:hover { color: var(--on-dark); }
+.gate-fine { margin: 14px 0 0; text-align: center; font-size: 12px; line-height: 1.5; color: var(--on-dark-3); }
+@media (max-width: 480px) {
+  .gate { padding: 12px; place-items: start center; }
+  .gate-panel { border-radius: 22px; }
+}

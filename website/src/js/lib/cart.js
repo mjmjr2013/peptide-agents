@@ -60,7 +60,8 @@ export function addProduct(sku, unit = 'vial', qty = 1) {
   return id;
 }
 
-/** A custom-label run: one brand design applied to several products. */
+/** Peptides + custom labels: one brand design for several products. The vials ship from
+ *  US stock at the chosen speed; their labels are printed to order and ship separately. */
 export function addLabelRun(run) {
   const id = `l:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   lines.push({
@@ -160,8 +161,8 @@ export function describe(line) {
   }
   const vials = line.designs.reduce((s, d) => s + d.kits * KIT_VIALS, 0);
   return {
-    title: `Custom label run — ${line.brand}`,
-    meta: `${line.designs.length} design${line.designs.length > 1 ? 's' : ''} · ${vials.toLocaleString()} labelled vials`,
+    title: `Peptides + custom labels — ${line.brand}`,
+    meta: `${line.designs.length} design${line.designs.length > 1 ? 's' : ''} · ${vials.toLocaleString()} vials, a label for each`,
     items: line.designs.map((d) => `${displayName(d.sku)} × ${d.kits} kit${d.kits > 1 ? 's' : ''}`),
   };
 }
@@ -196,9 +197,13 @@ export function snapshot(method = defaultMethod()) {
   // a flat LABELS_ONLY_SHIPPING (no overnight). A cart with both pays both.
   const hasStockItems = priced.some((l) => l.type === 'product' || l.type === 'label-run');
   const hasLabelPack = priced.some((l) => l.type === 'label-pack');
+  const hasLabelRun = priced.some((l) => l.type === 'label-run');
+  // The labels always travel on their own (printed to order, about LABEL_ORDER_DAYS days):
+  // free when they come with peptides from us, LABELS_ONLY_SHIPPING when any are on their own.
   const shippingLines = [
     ...(hasStockItems ? [{ id: ship.id, label: shippingLabel(ship), usd: ship.usd }] : []),
-    ...(hasLabelPack ? [{ id: 'labels', label: `Label shipping · about ${LABEL_ORDER_DAYS} days`, usd: LABELS_ONLY_SHIPPING }] : []),
+    ...(hasLabelPack ? [{ id: 'labels', label: `Label shipping · about ${LABEL_ORDER_DAYS} days`, usd: LABELS_ONLY_SHIPPING }]
+      : hasLabelRun ? [{ id: 'labels', label: `Labels ship separately · about ${LABEL_ORDER_DAYS} days`, usd: 0 }] : []),
   ];
   const shipping = round2(shippingLines.reduce((s, x) => s + x.usd, 0));
   return {
@@ -214,7 +219,7 @@ export function snapshot(method = defaultMethod()) {
     labels: totalLabels,
     labelRate: rate,
     labelsOnlyRate: round2(rate * LABELS_ONLY_MULTIPLIER),
-    hasLabelRun: priced.some((l) => l.type === 'label-run'),
+    hasLabelRun,
     hasLabelPack,
     labelDays: LABEL_ORDER_DAYS,
     hasProducts: priced.some((l) => l.type === 'product'),

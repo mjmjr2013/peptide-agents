@@ -6,7 +6,9 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import '../../styles/base.css';
 import '../../styles/components.css';
+import '../../styles/gate.css';
 import { initChrome } from './ui.js';
+import { initGate } from './gate.js';
 import { initMotion, reveals, splitHeadings } from './motion.js';
 import { SITE } from './config.js';
 import { loadStock } from './stock.js';
@@ -16,6 +18,7 @@ export function boot({ smooth = true } = {}) {
   loadStock();
   initMotion({ smooth });
   initChrome();
+  initGate();                       // research use only, 21+ (lib/gate.js)
   // Until the card gateway is live, copy that promises card checkout says so.
   if (SITE.payments.card.mode === 'off') {
     const swap = {

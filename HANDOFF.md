@@ -4,7 +4,9 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §43 FIRST — it is the newest** (new US kit prices — Jordan's
+**Last updated 2026-11-29. Read §44 FIRST — it is the newest** (custom labels now ALWAYS ship
+separately — we do not apply them yet; a 21+ / research-use gate with date of birth on every page;
+a signed research-use agreement at checkout; the checkout is dark). **Then §43** (new US kit prices — Jordan's
 midpoints rounded up to $5; three products added to the US list; custom-label orders take about
 16 days and labels on their own ship for $50, no overnight; ⚠️ Retatrutide is on sale on TEST lots
 for a checkout test — end it with `tools/checkout_test_lots.py --end`). **Then §42** (labels on
@@ -3402,3 +3404,60 @@ on the site and through Lily while they stay released.** End the test with
   `/api/web/stock` → `RT10, RT20, RT30, RT60` (the TEST lots); the served
   `/Northline_US_Warehouse_Price_List.xlsx` has 33 products, RT10 $50 / $175, DSIP 5mg $40 / $135.
 - 1597 passed in the main checkout with the uncommitted §36–38 label work present.
+
+
+## 44. Labels ship separately · research-use gate · signed checkout agreement · dark checkout (2026-11-29)
+
+**Why.** Two messages from Jordan. (1) *"We're going to have it to where the labels ship separate
+from the peptide because we want the peptides to get to them fast. So normal shipping on that. And
+then just say that the labels will take [16] days to get to them. Later on down the road, eventually
+we'll be buying our own printer and then we can apply labels ourselves ... But for right now, keep it
+separate."* (2) *"update the checkout page to follow the same color scheme as the rest of the website
+... stronger kind of disclosures and compliance warnings that this is only for research use ... when
+someone first lands on the page, there needs to be an attestation ... date of birth and confirm
+they're over 21 ... Royal Peptides ... had even a signature thing at the end of the checkout ... very
+strong and buttoned up."*
+**Asked and answered:** labels take about **16** days (his message said 60; asked — voice typing — 16);
+labels that come with peptides ship **free**; labels on their own stay **$50**; deploy with the pasted token.
+
+### Labels always ship separately — we do NOT apply them (yet)
+- Every "applied free / we apply / your vials arrive labelled" promise is gone: hero, the story's
+  third step ("We print and ship."), the pricing section ("per label. With your peptides."), label
+  strips, FAQ, studio, shop banner, product sheet, cart nudge, WhatsApp hand-off.
+- **Lily:** never say we apply labels; they always ship separately; the peptides ship right away at
+  normal shipping; labels follow in about 16 days — free with peptides from us, $50 on their own (no
+  overnight). QA rulebook: claiming we apply labels is MEDIUM. `core/white_label.table_text()` follows.
+- **Cart:** the peptides keep the chosen speed; a "Labels ship separately · about 16 days — Free" line
+  when labels come with peptides; the $50 line when any are on their own. The overnight hint shows for
+  label orders again. Order page: "Your peptides ship …; your custom labels … about 16 days."
+- `tests/test_site_catalog.py::test_the_site_never_says_we_apply_the_labels` scans the source AND the
+  built site. **When the printer arrives**, applying comes back as a copy + Lily change — the studio's
+  internal mode id is still `applied`.
+
+### Research-use compliance (modelled on royal-peptides.com's entry gate, plus DOB and a signature)
+- **Entry gate** — `src/js/lib/gate.js` + `src/styles/gate.css`, booted on every page except the
+  policy pages (`data-page="legal"`: terms, privacy, shipping, refunds — readable before agreeing).
+  Date of birth (must be 21+), "I am 21 years of age or older", "Research use only", "Terms and
+  privacy"; "I don't meet these" → Access restricted → leave. Remembered 30 days on the device
+  (`nl.gate.v1`). `/coa/` (separate bundle, the QR target on vials) has no gate.
+- **Checkout §4 "Research use agreement"** — date of birth (pre-filled from the gate), five required
+  statements (21+; in-vitro research only, not in or on humans or animals; not drugs/supplements/
+  cosmetics, not FDA-evaluated, not to diagnose/treat/cure/prevent; qualified and responsible for local
+  law; Terms + Refund + Privacy), the full name typed as an e-signature (**must equal the shipping
+  first + last name**) and a drawn signature (`src/js/lib/signature.js`), with the signing date.
+  Replaces the old single "ack" checkbox. Statements and signature are never remembered between visits.
+- **Recorded:** card payload `acknowledged` = {dob, the five flags, signatureName, signatureImage (PNG,
+  dark ink on white), signedAt, gateConfirmedAt} — contract in `website/README.md` (the endpoint is
+  still not built). The WhatsApp hand-off ends with "Research use agreement: I am 21+ (date of birth
+  given at checkout), … E-signed by NAME, DATE." The DOB itself is deliberately NOT put in the
+  WhatsApp link (it would sit in a URL), and a signature image cannot travel that way — for crypto
+  orders the record is that line plus Lily's transcript.
+- **Disclosures:** a "Research use only · 21+" block in the footer of every page (not drugs, not
+  FDA-evaluated, not for human or veterinary use, not medical advice + four rules); a research-use
+  notice above the Pay button; the checkout footer says "Buyers must be 21+".
+- `tests/test_site_compliance.py` pins all of it.
+
+### The checkout is dark
+- Checkout and order pages are navy glass like the shop and the label pages (white logo mark, white
+  Pay button, dark-tone vial thumbnails). The gateway's card-field text colours are set for dark in
+  `payments.js`, for when card checkout goes live.

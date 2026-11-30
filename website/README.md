@@ -36,7 +36,7 @@ To publish, use `deploy.sh` (below) rather than running wrangler by hand.
 Every price on the site comes from `core/price_sheets.py` (`US_ROWS`: one price per single
 vial and per 10-vial kit, any quantity), the label rate card in `core/white_label.py`
 (`TIERS`, the same card Lily quotes on WhatsApp: labels come only with the vials they go on,
-one per vial, applied free; no minimum; ONE rate for every label on the order by its total
+one per vial, shipped separately and free (we do not apply them yet); no minimum; ONE rate for every label on the order by its total
 label count — 50¢ up to 500, 40¢ to 1,000, 30¢ to 2,000, 20¢ to 5,000, 10¢ above), and the
 two US shipping speeds in `core/shipping.py` (2026-11-29): `US_STANDARD_USD` ($15, 2–5
 business days, the default) and `US_OVERNIGHT_USD` ($30 — instead of the $15, not on top).
@@ -103,7 +103,14 @@ data never touches this site or our servers (PCI SAQ A). Collect.js returns a si
   "shipping": { "firstName", "lastName", "address1", "address2", "city", "state", "zip", "country": "US" },
   "billing":  { /* same shape */ },
   "payment":  { "method": "card", "token": "<Collect.js payment_token>", "card": { "type": "visa", "last4": "4242" } },
-  "acknowledged": { "age21": true, "researchUseOnly": true, "terms": true, "at": "ISO-8601" },
+  "acknowledged": {                                                 // the research use agreement (2026-11-29)
+    "dob": "YYYY-MM-DD",                                            // must make the buyer 21+ on the order date
+    "age21": true, "researchUseOnly": true, "notDrugNotForHumanUse": true,
+    "qualifiedAndResponsible": true, "terms": true,
+    "signatureName": "First Last",                                  // must equal the shipping first + last name
+    "signatureImage": "data:image/png;base64,…",                     // drawn signature, dark ink on white
+    "signedAt": "ISO-8601", "gateConfirmedAt": "ISO-8601 | null"    // site entry gate, if this browser passed it
+  },
   "shippingSpeed": "standard",                                     // "standard" | "overnight"
   "client":   { "subtotal": 250, "shipping": 15, "total": 265, "currency": "USD" }
 }
@@ -117,8 +124,8 @@ The server should:
    `LABELS_ONLY_MULTIPLIER` (2×) that rate, no minimum; shipping `core/shipping.shipping_quote(shippingSpeed, …,
    warehouse="us")` — $15 standard or $30 overnight — when the order has vials from US stock
    (`shippingSpeed` is null when it does not), plus `core/shipping.LABELS_ONLY_SHIPPING_USD`
-   ($50, no overnight) when it has `labelPacks`. Any order with custom labels takes about
-   `LABEL_ORDER_DAYS` (16) days.)
+   ($50, no overnight) when it has `labelPacks`. Labels always ship separately from the
+   peptides, in about `LABEL_ORDER_DAYS` (16) days; labels for peptides from us ship free.)
    Reject the order if its total differs from `client.total` — never charge the browser's number.
 2. Charge with `POST https://seamlesschex.transactiongateway.com/api/transact.php`
    (form-encoded): `type=sale`, `security_key=<PRIVATE key, server env only>`,

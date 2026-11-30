@@ -65,8 +65,9 @@ export function displayName(sku) {
 }
 
 // ── custom labels (rate card, core/white_label.TIERS — the one Lily quotes too) ─
-// Labels on vials bought from us: one per vial, ten per kit, applied free. Labels on
-// their own (printed and shipped, not applied) cost LABELS_ONLY_MULTIPLIER x the rate.
+// Labels for vials bought from us: one per vial, ten per kit; for now they ship
+// SEPARATELY from the peptides, free. Labels on their own cost LABELS_ONLY_MULTIPLIER x
+// the rate and ship for LABELS_ONLY_SHIPPING. Nothing is applied by us (yet).
 // ONE tier covers every label on the order — both kinds — chosen by the order's total
 // label count; no minimum; design, product and strength don't matter.
 export const LABELS_PER_KIT = LABEL_RATES.labelsPerKit;

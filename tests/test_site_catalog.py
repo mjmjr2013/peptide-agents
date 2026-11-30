@@ -175,3 +175,33 @@ def test_counts_and_kit_savings_in_page_copy_match_the_catalog():
     home = (SITE / "index.html").read_text()
     assert f"Plus {count} research compounds in US stock" in home      # the meta description
     assert "Thirty" not in home and "Shop all 30" not in home
+
+
+# Jordan, 2026-11-29: labels ship SEPARATELY from the peptides — we do not apply them (not
+# until we have our own printer). Nothing the site says may promise otherwise.
+_APPLY_CLAIMS = ("applied free", "apply it free", "apply them free", "we apply", "arrive labelled",
+                 "labelled vials", "already applied", "we put your label on", "print, apply")
+
+
+def _apply_claims(text: str) -> list[str]:
+    low = text.lower()
+    return [c for c in _APPLY_CLAIMS if c in low]
+
+
+def test_the_site_never_says_we_apply_the_labels():
+    found = {}
+    sources = _source_pages() + sorted((SITE / "src").rglob("*.js"))
+    built = list((SITE / "public").rglob("*.html")) + list((SITE / "public" / "assets").glob("*.js"))
+    for p in sources + built:
+        hits = _apply_claims(p.read_text(encoding="utf-8"))
+        if hits:
+            found[str(p.relative_to(SITE))] = hits
+    assert found == {}
+
+
+def test_the_site_says_labels_ship_separately():
+    home = (SITE / "index.html").read_text()
+    assert "Your peptides never wait for the labels." in home
+    assert 'per label. <span class="dim">With your peptides.</span>' in home
+    studio = (SITE / "studio" / "index.html").read_text()
+    assert "peptides ship right away, labels follow free" in studio

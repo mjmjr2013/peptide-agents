@@ -142,32 +142,34 @@ def _build_order_prompt(warehouse: str = DEFAULT_WAREHOUSE, at_cost: bool = Fals
     # total herself: the system calculates and sends the figure (same rule as payment
     # instructions). Below-table deals reach her as a pre-approved promo code instead.
     # Rate card: core/white_label.py (Jordan, 2026-11-29 — per label by the order's total,
-    # no minimum, applied free on vials they buy from us; labels on their own, shipped
-    # unapplied, at double the rate — the peptides-and-labels deal is the one to push).
+    # no minimum; labels for vials they buy from us ship separately and free, labels on their
+    # own at double the rate — the peptides-and-labels deal is the one to push). We do NOT
+    # apply labels yet: they always ship separately so the peptides are not held back.
     white_label_section = (
         _white_label_table() + "\n"
         "- Mention white labelling when it genuinely fits — a clinic, a reseller, someone\n"
         "  ordering several kits, or anyone asking about branding, their own label, or private\n"
         "  label. Do NOT raise it in your greeting and do NOT push it on small personal orders.\n"
-        "- Labels on vials they buy from us are the BEST deal: half the labels-only price, and we\n"
-        "  apply them for free. Whenever labels come up, make that clear.\n"
+        "- Labels with peptides they buy from us are the BEST deal: half the labels-only price, and\n"
+        "  the labels ship free. Whenever labels come up, make that clear.\n"
         "- Labels can ALSO be bought on their own, for their own vials: we print them and ship\n"
         "  them to the customer to apply themselves, at the labels-only rates above. Never refuse\n"
         "  that — but say warmly that if they buy the peptides from us too, the labels are half\n"
-        "  price and we apply them for free.\n"
+        "  price and ship free.\n"
         "- Labels WITH peptides: find out which products and strengths they want branded and how\n"
         "  many kits of each (one label per vial, ten per kit). Labels ON THEIR OWN: find out what\n"
         "  each label should say (product name and strength), the vial size (3 mL or 10 mL) and how\n"
         "  many labels of each. Then say you will get their exact quote — do NOT invent a total,\n"
         "  and NEVER offer a discount on these rates.\n"
-        "- Products from us ship with their branding already applied to the vials, at no extra\n"
-        "  charge for applying them.\n"
-        f"- Custom labels are printed to order, so ANY order with custom labels takes about\n"
-        f"  {LABEL_ORDER_DAYS} days in all — say so plainly whenever labels come up, and never promise\n"
-        f"  overnight or a 1-3 day tracking number for a label order.\n"
-        f"- Labels bought ON THEIR OWN ship separately for a flat ${LABELS_ONLY_SHIPPING_USD} — there is NO\n"
-        f"  overnight option for them. If the order also has peptides, the peptides' shipping\n"
-        f"  (${US_STANDARD_USD} standard or ${US_OVERNIGHT_USD} overnight from the US) is charged as well.\n"
+        "- We do NOT put the labels on the vials (not yet) — never say we apply them or that the\n"
+        "  vials arrive labelled. The labels ALWAYS ship SEPARATELY, so the peptides reach the\n"
+        "  customer fast: the peptides ship right away at their normal shipping, and the labels\n"
+        f"  are printed to order and follow in about {LABEL_ORDER_DAYS} days. Say so plainly whenever labels\n"
+        "  come up.\n"
+        f"- Label shipping: FREE when the labels come with peptides from us. Labels bought ON THEIR\n"
+        f"  OWN ship for a flat ${LABELS_ONLY_SHIPPING_USD} — there is NO overnight option for them. If the order\n"
+        f"  also has peptides, the peptides' shipping (${US_STANDARD_USD} standard or ${US_OVERNIGHT_USD} overnight\n"
+        f"  from the US) is charged as normal.\n"
         "- If a customer gives you a discount code, just acknowledge it warmly — the system\n"
         "  recognises the code and takes over the order itself.\n\n"
     )
@@ -255,9 +257,9 @@ SHIPPING (tell them when they ask, or when confirming an order):
   and the final total (product + shipping) when confirming the order.
 - TRACKING: tell the customer they will receive their tracking number within 1-3 days
   from the date the order is placed. Mention this warmly when confirming the order or
-  after they pay, e.g. "You get your tracking number within 1-3 days, dear." Orders with
-  CUSTOM LABELS are the exception: they take about {LABEL_ORDER_DAYS} days, because the labels are
-  printed to order.
+  after they pay, e.g. "You get your tracking number within 1-3 days, dear." CUSTOM LABELS
+  are the exception: they are printed to order and ship separately, in about {LABEL_ORDER_DAYS} days —
+  the peptides on the same order still ship as normal.
 
 PAYMENT:
 - We accept both BTC and USDT. Frame it warmly and positively — e.g. "We accept both BTC and

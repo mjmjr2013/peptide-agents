@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Checkout — Northline Group</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#f4f5f7">
+  <meta name="theme-color" content="#020a19">
   <link rel="icon" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script type="module" src="/src/js/pages/checkout.js"></script>
 </head>
-<body data-page="checkout" data-header-theme="light" class="co-page">
+<body data-page="checkout" data-header-theme="dark" class="co-page is-dark-page">
   <!-- @include header-checkout -->
 
-  <main id="main" class="co light" data-theme="light">
+  <main id="main" class="co dark" data-theme="dark">
     <div class="container co-grid">
       <div class="co-main">
         <h1 class="display-s co-title">Checkout</h1>
@@ -115,17 +115,85 @@
             </div>
           </section>
 
-          <section class="co-card co-place">
-            <div class="field" data-ack-field>
-              <label class="check">
-                <input type="checkbox" name="ack" required data-ack>
-                <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
-                <span>I'm 21 or older and I'm buying for laboratory research use only — not for human or veterinary use. I agree to the <a href="/terms.html" target="_blank">Terms of service</a> and <a href="/refunds.html" target="_blank">Refund policy</a>.</span>
-              </label>
-              <span class="error">Please confirm to continue.</span>
+          <section class="co-card co-attest" aria-labelledby="h-attest">
+            <h2 class="co-h" id="h-attest"><span>4</span>Research use agreement</h2>
+            <p class="co-hint">Northline sells research compounds for in-vitro laboratory research only. Read and confirm each statement, then sign. Your answers and signature are recorded with your order.</p>
+            <div class="field" data-dob-field>
+              <span class="label" id="dob-label">Date of birth</span>
+              <div class="dob-row" role="group" aria-labelledby="dob-label">
+                <input class="input" name="dob_m" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="bday-month" aria-label="Month of birth" required>
+                <input class="input" name="dob_d" inputmode="numeric" maxlength="2" placeholder="DD" autocomplete="bday-day" aria-label="Day of birth" required>
+                <input class="input" name="dob_y" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="bday-year" aria-label="Year of birth" required>
+              </div>
+              <span class="error" data-dob-error>Enter your date of birth. You must be 21 or older.</span>
             </div>
+            <div class="attest-list">
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" name="att_age21" required>
+                  <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                  <span>I am 21 years of age or older.</span>
+                </label>
+                <span class="error">Please confirm this to continue.</span>
+              </div>
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" name="att_ruo" required>
+                  <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                  <span>I am buying these products for in-vitro laboratory research only. They will not be used in or on humans or animals — not consumed, injected, inhaled or otherwise self-administered.</span>
+                </label>
+                <span class="error">Please confirm this to continue.</span>
+              </div>
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" name="att_not_drug" required>
+                  <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                  <span>I understand these products are not drugs, dietary supplements, foods or cosmetics, have not been evaluated or approved by the FDA, and are not intended to diagnose, treat, cure or prevent any disease.</span>
+                </label>
+                <span class="error">Please confirm this to continue.</span>
+              </div>
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" name="att_responsible" required>
+                  <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                  <span>I am qualified to handle research compounds, I will store and handle them safely, and I am responsible for following every law that applies where I am.</span>
+                </label>
+                <span class="error">Please confirm this to continue.</span>
+              </div>
+              <div class="field">
+                <label class="check">
+                  <input type="checkbox" name="att_terms" required>
+                  <span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+                  <span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>, <a href="/refunds.html" target="_blank" rel="noopener">Refund Policy</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+                </label>
+                <span class="error">Please confirm this to continue.</span>
+              </div>
+            </div>
+            <div class="sig">
+              <div class="field">
+                <label for="sig_name">Electronic signature — type your full name</label>
+                <input class="input" id="sig_name" name="sig_name" autocomplete="name" required>
+                <span class="hint">Exactly as on the shipping address.</span>
+                <span class="error">Type your full name exactly as on the shipping address.</span>
+              </div>
+              <div class="field" data-sig-field>
+                <span class="label">Sign below</span>
+                <div class="sig-pad">
+                  <canvas data-sig-pad role="img" aria-label="Signature pad — sign with your finger or mouse"></canvas>
+                  <span class="sig-line" aria-hidden="true"></span>
+                  <span class="sig-hint" data-sig-hint aria-hidden="true">Sign with your finger or mouse</span>
+                  <button class="link-btn sig-clear" type="button" data-sig-clear>Clear</button>
+                </div>
+                <span class="error">Please sign to continue.</span>
+              </div>
+              <p class="sig-fine">By signing, I confirm the statements above are true and that this electronic signature is as legally binding as my handwritten signature. Signed <span data-sig-date></span>.</p>
+            </div>
+          </section>
+
+          <section class="co-card co-place">
+            <p class="co-ruo"><strong>For laboratory research use only.</strong> Not for human or veterinary use, and not intended to diagnose, treat, cure or prevent any disease. Orders that suggest human use are refused.</p>
             <p class="co-error" data-form-error role="alert" hidden></p>
-            <button class="btn btn--navy btn--lg btn--block co-submit" type="submit" data-submit>Place order</button>
+            <button class="btn btn--white btn--lg btn--block co-submit" type="submit" data-submit>Place order</button>
             <p class="co-fine" data-fine></p>
           </section>
         </form>
@@ -139,7 +207,7 @@
 
   <footer class="co-footer">
     <div class="container">
-      <span>© <span data-year>2026</span> Northline Group LLC · Research use only</span>
+      <span>© <span data-year>2026</span> Northline Group LLC · For laboratory research use only · Buyers must be 21+</span>
       <nav aria-label="Policies"><a href="/shipping.html">Shipping</a><a href="/refunds.html">Refunds</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></nav>
     </div>
   </footer>

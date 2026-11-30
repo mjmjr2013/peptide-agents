@@ -19,9 +19,9 @@ function lines(o) {
       <div><div class="line-title">${esc(l.title)}${l.qty > 1 ? ` × ${l.qty}` : ''}</div><div class="line-meta">${esc(l.meta)}</div></div>
       <div class="line-price">${money(l.total)}</div>
     </div>`).join('')}</div>
-    <div class="totals" style="margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)">
+    <div class="totals" style="margin-top:10px;padding-top:12px;border-top:1px solid var(--hair-dark)">
       <div class="row"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
-      ${(o.shippingLines || [{ label: `${o.shipName || 'Standard'} shipping`, usd: o.shipping }]).map((x) => `<div class="row muted"><span>${esc(x.label)}</span><span>${money(x.usd)}</span></div>`).join('')}
+      ${(o.shippingLines || [{ label: `${o.shipName || 'Standard'} shipping`, usd: o.shipping }]).map((x) => `<div class="row muted"><span>${esc(x.label)}</span><span>${x.usd ? money(x.usd) : 'Free'}</span></div>`).join('')}
       <div class="row total"><span>Total</span><span>${money(o.total)}</span></div>
     </div>`;
 }
@@ -34,12 +34,10 @@ function steps(o) {
   if (o.hasLabelRun || o.hasLabelPack) s.push(['Approve your proof', 'We email a print proof of every label. Nothing is printed until you approve it.']);
   const how = o.shipSpeed === 'overnight' ? 'overnight' : `by standard shipping (${o.shipDetail || '2–5 business days'})`;
   const days = o.labelDays || 16;
-  // Orders saved before 2026-11-29 have no hasPlain flag: treat them as plain vials.
-  const plain = o.hasPlain ?? (o.hasProducts !== false && !o.hasLabelRun);
+  // Peptides never wait for labels: they ship at their speed; the labels follow separately.
   const track = [];
-  if (plain) track.push(`Vials${o.hasLabelRun || o.hasLabelPack ? ' without custom labels' : ''} ship from our US warehouse ${how}, with tracking within 1–3 days of payment.`);
-  if (o.hasLabelRun) track.push(`Labelled vials ship ${how} once the labels are printed and applied — about ${days} days in all.`);
-  if (o.hasLabelPack) track.push(`Labels ordered on their own ship once they're printed — about ${days} days in all.`);
+  if (o.hasProducts !== false) track.push(`Your peptides ship from our US warehouse ${how}, with tracking within 1–3 days of payment.`);
+  if (o.hasLabelRun || o.hasLabelPack) track.push(`Your custom labels are printed to order and ship separately — about ${days} days.`);
   s.push(['Tracking', track.join(' ')]);
   return `<ol class="ord-steps">${s.map(([t, d], i) => `<li><span class="n">${i + 1}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ol>`;
 }

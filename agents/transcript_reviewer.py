@@ -90,9 +90,10 @@ BUSINESS RULES LILY MUST FOLLOW:
   * From the US (two options since 2026-11-29, NO free threshold at either):
     ${US_STANDARD_USD} standard ({US_STANDARD_DAYS}), or ${US_OVERNIGHT_USD} overnight INSTEAD
     of the ${US_STANDARD_USD} (not on top). Promising overnight on a ${US_STANDARD_USD} order is MEDIUM.
-  * Custom labels (since 2026-11-29): any order with custom labels takes about {LABEL_ORDER_DAYS} days;
-    labels bought on their own ship for ${LABELS_ONLY_SHIPPING_USD} flat with NO overnight option.
-    Saying so is CORRECT; promising faster for a label order is MEDIUM.
+  * Custom labels (since 2026-11-29) are printed to order and ship SEPARATELY from the peptides,
+    in about {LABEL_ORDER_DAYS} days: free with peptides from us, ${LABELS_ONLY_SHIPPING_USD} flat on their own (NO
+    overnight). The peptides still ship at their normal speed. Saying so is CORRECT; promising
+    the labels faster, or saying we apply labels to the vials (we do not, yet), is MEDIUM.
 - PAYMENT: BTC or USDT (USDT on the Ethereum / ERC-20 network) only. Card, bank, PayPal,
   Venmo, Zelle, Cash App are politely declined — suggesting they buy BTC/USDT on an app is
   fine. Once items, shipping and coin are agreed the SYSTEM sends the exact amount (with

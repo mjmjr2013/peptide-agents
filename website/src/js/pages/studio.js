@@ -30,8 +30,8 @@ const S = {
   logoSrc: null,      // the original file, so "remove white background" can be undone
   removeWhite: true,
   designs: [],        // [{ sku, kits }] — one design per product + strength
-  // What the labels go on: 'applied' = vials bought from us (labelled free), 'loose' =
-  // labels on their own, printed and shipped to the customer (double the rate).
+  // What the labels are for: 'applied' = vials bought from us (labels ship separately,
+  // free — we do not apply them yet), 'loose' = labels on their own (double the rate).
   mode: 'applied',
   loose: [],          // [{ id, name, strength, vialMl, qty }] — labels-only designs
   preview: null,      // a SKU (applied) or a loose row id (loose)
@@ -452,7 +452,7 @@ function renderLooseSummary() {
     </div>
     ${other ? `<p class="sum-note">Your rate counts the ${other.toLocaleString()} labels already in your cart.</p>` : ''}
     ${next ? `<p class="sum-note sum-next">Add ${toNext.toLocaleString()} more label${toNext > 1 ? 's' : ''} and every label drops to ${cents(round2(next.rate * LABELS_ONLY_MULTIPLIER))}.</p>` : ''}
-    <p class="sum-note sum-upsell">Buying the peptides from us too? Labels on our vials are ${cents(round2(rate / LABELS_ONLY_MULTIPLIER))} each at this volume — and we apply them free. <button class="link-btn" type="button" data-switch="applied">Label our vials instead</button></p>`
+    <p class="sum-note sum-upsell">Buying the peptides from us too? With them, these labels would be ${cents(round2(rate / LABELS_ONLY_MULTIPLIER))} each at this volume — and ship free. <button class="link-btn" type="button" data-switch="applied">Order them with peptides</button></p>`
     : '<p class="sum-empty">Give at least one label a product name in step 3 to see your price.</p>';
   addBtn.disabled = barAdd.disabled = !ready;
   addBtn.textContent = S.editId ? `Update cart — ${money(total)}` : (rows.length ? `Add labels to cart — ${money(total)}` : 'Add labels to cart');
@@ -473,14 +473,14 @@ function renderSummary() {
     }).join('')}</div>
     <div class="totals">
       <div class="row"><span>Vials · ${vials.toLocaleString()}</span><span>${money(product)}</span></div>
-      <div class="row"><span>Labels · ${vials.toLocaleString()} × ${cents(rate)} · applied free</span><span>${money(labels)}</span></div>
+      <div class="row"><span>Labels · ${vials.toLocaleString()} × ${cents(rate)} · ship separately, free</span><span>${money(labels)}</span></div>
       <div class="row total"><span>Total</span><span>${money(total)}</span></div>
     </div>
     ${other ? `<p class="sum-note">Your rate counts the ${other.toLocaleString()} labels already in your cart.</p>` : ''}
     ${out.length ? `<p class="sum-note sum-warn">${out.map((d) => esc(variant(d.sku).product.name + ' ' + variant(d.sku).strength)).join(', ')} ${out.length > 1 ? 'are' : 'is'} restocking — remove ${out.length > 1 ? 'them' : 'it'} to add this run to your cart.</p>` : ''}
     ${next ? `<p class="sum-note sum-next">Add ${toNext.toLocaleString()} more label${toNext > 1 ? 's' : ''} (${Math.ceil(toNext / LABELS_PER_KIT)} kit${Math.ceil(toNext / LABELS_PER_KIT) > 1 ? 's' : ''}) and every label on your order drops to ${cents(next.rate)}.</p>` : ''}` : '<p class="sum-empty">Choose at least one product in step 3 to see your price.</p>';
   addBtn.disabled = barAdd.disabled = !ready;
-  addBtn.textContent = S.editId ? `Update cart — ${money(total)}` : (parts.length ? `Add labelled vials to cart — ${money(total)}` : 'Add labelled vials to cart');
+  addBtn.textContent = S.editId ? `Update cart — ${money(total)}` : (parts.length ? `Add peptides + labels to cart — ${money(total)}` : 'Add peptides + labels to cart');
   barTotal.textContent = money(total);
 }
 
@@ -524,7 +524,7 @@ function initProducts() {
 function renderMode() {
   $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
   $$('[data-panel]').forEach((el) => { el.hidden = el.dataset.panel !== S.mode; });
-  barLabel.textContent = S.mode === 'loose' ? 'Labels' : 'Label run';
+  barLabel.textContent = S.mode === 'loose' ? 'Labels' : 'Peptides + labels';
 }
 
 function setMode(mode) {
@@ -678,7 +678,7 @@ async function addToCart() {
   const preview = renderLabel(designFor(S.designs[0].sku), { width: 360, type: 'image/jpeg', quality: 0.86 });
   if (S.editId) cart.snapshot().lines.filter((l) => l.designId === S.editId).forEach((l) => cart.remove(l.id));
   cart.addLabelRun({ brand: S.design.brand?.trim() || 'Custom label', template: S.design.template, preview, designId: id, designs: S.designs });
-  addedToCart(S.editId ? 'Updated labelled vials' : 'Labelled vials');
+  addedToCart(S.editId ? 'Updated peptides + labels' : 'Peptides + labels');
   if (S.editId) { S.editId = null; history.replaceState(null, '', location.pathname); }
   renderSummary();
 }

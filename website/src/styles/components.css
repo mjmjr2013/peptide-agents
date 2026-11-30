@@ -295,3 +295,9 @@ body[data-header-solid] .site-header { background: rgba(2, 10, 25, .78); backdro
 .co-restock li { display: flex; justify-content: space-between; gap: 12px; }
 .pick-sizes button:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
 .sum-warn { padding: 10px 12px; border-radius: 12px; background: #fff7e8; color: #7a4a00; font-weight: 500; }
+/* footer: research-use block (Jordan, 2026-11-29 — stronger disclosures on every page) */
+.site-footer .ruo-block { max-width: 46ch; margin-top: 18px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(255, 196, 92, .22); background: rgba(255, 196, 92, .05); }
+.site-footer .ruo-block strong { display: block; margin-bottom: 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #ffd58a; }
+.site-footer .ruo-block p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--on-dark-2); }
+.site-footer .ruo-block ul { display: block; list-style: disc; margin: 0; padding-left: 1.1em; font-size: 12.5px; line-height: 1.7; color: var(--on-dark-3); }
+.site-footer .ruo-block li::marker { color: #ffd58a; }
