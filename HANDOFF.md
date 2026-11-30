@@ -4123,8 +4123,9 @@ Vite input like every other page.
   No list is typed in, so it can't drift from the shop.
   - **IGF-1 LR3 and SS-31** were on the old mock-up but are not in the website's catalog (they sell
     on WhatsApp only), so they are no longer listed. Neither are China-only strengths (RT100, TR50, …).
-  - The page still says to ask for any report that isn't listed. Listing the WhatsApp-only compounds
-    would need a list generated from both warehouses; that is not built.
+  - The page still says to ask for any report that isn't listed. **Jordan chose to keep it to the
+    shop's catalog**: asked whether to add the WhatsApp-only compounds too, he answered *"Shop only"*
+    (2026-11-30). Don't add them without asking him.
 - **No lab figures.** The old placeholder numbers were not carried over. `tests/test_site_coa.py`
   fails if a percentage, EU/mg, [M+H], Da or a date appears in the page or its script. Publishing
   real results needs real data, such as a per-product report link (the released lot's `coa_url` in
