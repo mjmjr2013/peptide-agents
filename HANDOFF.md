@@ -4,7 +4,11 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-29. Read §46 FIRST — it is the newest** (automatic stock counting for the
+**Last updated 2026-11-29. Read §47 FIRST — it is the newest** (quantity at quote time: Lily
+refuses a US order for more vials than a product's counted lots hold at confirm/place, says what is
+left and offers it — no manual mode; unpaid quotes hold nothing, first to pay gets it; the card
+checkout must call `web_stock.cart_shortfall` before charging; `inventory.shortfalls`, escape hatch
+`STOCK_CAP=off`). **Then §46** (automatic stock counting for the
 US warehouse: paid orders count vials off their lot in Airtable `Lots.vials_remaining`, an empty lot
 goes `sold out` by itself, ops get low-stock / sold-out / oversold emails; exactly once per order via
 `Orders.stock_taken`; `core/inventory.py`). **Then §45** (Lily answers questions in an AI
@@ -3756,3 +3760,108 @@ fails any test that reaches live Airtable through it.
 - **The first real count is the live check still to come**: release a US lot with
   `kits_received`, and the first paid order against it should leave `stock_taken` on the order and
   a lower `vials_remaining` on the lot.
+
+## 47. Quantity at quote time — Lily and the card checkout refuse more than is left (2026-11-29)
+
+**Why.** §46 made the US count real, but only when an order is PAID. Quoting still asked just
+"is a lot released?" (`_out_of_stock` in `agents/messaging_agent.py`, `stock.available_skus`), so a
+buyer could be quoted for 3 kits with 1 kit left, and could pay. The payment then set off the §46
+OVERSOLD email, and a human had to ship late or refund a crypto payment by hand. That was §46's
+first follow-up. Now the quantity is checked before any payment instructions go out, and the
+buyer is told plainly what is left.
+
+### The rule
+- At **confirm** and again at **place** (both paths in `_handle_ordering`), for a **US** order:
+  each SKU's vials on the order (kits × 10, or a line's own `vials` once single vials exist; two
+  lines of one SKU are added together) against that SKU's counted vials across all its released
+  US lots with a report. More than that: refused with what is left, and offered. **Not manual
+  mode.** No order is created and no payment amount is reserved.
+- A released lot of that SKU with **no count** means no limit, as at payment time (§46).
+- **China is never capped**. China lots are not counted. Deals are China-only, so unaffected.
+- Order of checks in the confirm/place block: unpriced (→ manual, §29) → no released lot (§39) →
+  **quantity (§47)** → price restatement. The price is not restated for an order that cannot
+  be filled.
+- These are the only two order-creating paths (checked: `create_pending_order` is called from
+  `_handle_ordering` and `_place_deal_order`, and the second is China).
+
+### Same answer as payment time — by construction
+- `inventory.shortfalls(lines, warehouse)` is a **dry run of the very `plan()` that
+  `take_for_order` runs** at payment, on the gate's current read of `Lots`. So nothing passes
+  the quote check that would be SHORT if it were paid right now. A test pays each order for real
+  on fakes and checks the two agree (`test_refused_now_exactly_when_it_would_be_oversold_if_paid`).
+- **No API call per quote.** The gate now keeps the raw rows of its last good read
+  (`stock.lot_records()`, the same read the yes/no decision uses). Every paid order's count
+  refreshes it (`apply_read`, §46), so the next quote sees the lower number at once. A hand edit in
+  Airtable (new lot, recount) shows within ~5 minutes, the gate's cache.
+- With no usable read the gate already refuses everything ("restocking"), so `shortfalls` leaves
+  that case to it. Run the out-of-stock check FIRST, as both callers do.
+- If a product empties between the two checks (a refresh lands in between), the reply is the
+  ordinary out-of-stock one, never "only 0 left".
+
+### Decisions (Jordan, 2026-11-29)
+- **Do unpaid quotes hold stock? — "No, first to pay."** Asked: no holds / hold 24 hours / hold
+  until paid or expired (14 days). With holds, a quote that walks away blocks real buyers for up to
+  two weeks. The rare race that remains (two buyers both quoted the last kits, both pay) still
+  ends in the §46 OVERSOLD email, and a human decides. A buyer's own earlier unpaid order never
+  blocks their changed order either.
+- **The website — "Block at card checkout."** Asked: block at card checkout only / also show
+  "Only N left" on the shop / leave the site alone. The crypto checkout hands the cart to WhatsApp,
+  so Lily's check covers it. The card checkout (`POST /api/web/orders`, being built in another
+  session) must call `web_stock.cart_shortfall` and refuse before charging. Its error box already
+  shows the backend's `error` text, so this needs **no site publish**. The shop shows no stock
+  numbers and `/api/web/stock` is unchanged (SKUs only).
+- **The wording — "Approve as written."** Exactly:
+  - WhatsApp, one product: *So sorry dear 🙏 we only have 1 kit of Retatrutide 10mg left right
+    now. Would you like to take what we have, dear?*
+  - WhatsApp, loose vials too: *…we only have 2 kits and 5 single vials of Retatrutide 10mg left
+    right now…*
+  - WhatsApp, several products: *So sorry dear 🙏 we don't have enough for the whole order right
+    now. Here is what we have left:* then one line per product (`• BPC-157 10mg — 1 kit and 5 single
+    vials`), then *Would you like to take what we have, dear?*
+  - Card checkout: *Not enough stock — Retatrutide 10 mg: only 1 kit left. Please lower the
+    quantity in your cart to check out. You have not been charged.* (Several products:
+    `; `-separated, "the quantities".)
+
+### For the card endpoint (another session's file — not edited here)
+In `agents/web_orders.py` `check_stock(priced)`, after the restocking check:
+
+    msg = web_stock.cart_shortfall(
+        [{"sku": i["sku"], "vials": i["qty"] * (10 if i["unit"] == "kit" else 1)}
+         for i in priced["items"]]
+        + [{"sku": d["sku"], "vials": d["kits"] * 10} for r in priced["runs"] for d in r["designs"]],
+        _display)
+    if msg:
+        raise OrderRejected(f"{msg} {NOT_CHARGED}", 409)
+
+A label run's kits are US stock off the same shelf, so they count too.
+
+### Switches
+- **`STOCK_CAP=off`** in Railway turns only the quantity check off (`settings.stock_cap`). The
+  lot gate's yes/no stays on. The daily health email says "The quantity check is OFF" for as long
+  as it is. A wrong count is fixed in Airtable (`Lots.vials_remaining`), not with this switch.
+- `LOT_GATE=off` means no cap either (the escape hatch sells everything).
+- `STOCK_COUNT=off` does **not** turn the cap off. The cap reads whatever the count says, and a
+  human can keep it by hand. This matches §46's zero rule, which also stays on either way.
+
+### Single vials
+- The check and the wording are in vials (`inventory.left_text`: "3 kits", "1 kit",
+  "2 kits and 5 single vials", "5 single vials"). WhatsApp cannot place single vials yet (§46
+  follow-up; another session is on it). If a validated line carries `vials`, `_over_stock` checks it
+  as vials (`inventory.vials_for_item`). Today every count is whole kits unless someone types a
+  loose count by hand, so the vial wording only appears once single vials sell.
+
+### Tests
+`tests/test_stock_cap.py` (47): the rule, lines of one SKU added up, every released US lot counts
+and nothing else does, uncounted → no limit, single vials, junk lines ignored, quote ≡ payment-time
+plan (six orders paid for real), China / `LOT_GATE=off` / `STOCK_CAP=off` / no read, no Airtable
+read per quote, a paid order is off the very next quote with no extra read, the wording (Lily
+and the card checkout), Lily refuses at confirm AND place with no order, no amount and no manual
+mode, places an order that fits, adds up two lines, out-of-stock still first, the race reply, the
+stock endpoint still shows no levels, a label run counts, the health email.
+
+### Not done / follow-ups
+- **Lily's catalog does not show counts**, so she can still quote 3 kits during the chat and only
+  learn of the cap at confirm, when she corrects herself. Telling buyers "only N left" earlier
+  would be new customer-facing behaviour, so it was not built. Jordan's call.
+- **The card endpoint call above** is for the session building `POST /api/web/orders`.
+- **Deploy**: only with Jordan's OK (§10).

@@ -12,8 +12,15 @@ so the site shows everything as restocking. `LOT_GATE=off` (the escape hatch)
 puts every US-sheet SKU on sale, as it does for Lily.
 
 It exposes only which SKUs are on sale — no lot numbers, no stock levels.
+
+QUANTITY (HANDOFF §47). The card checkout refuses a cart that asks for more vials
+than a product has left, before any charge (Jordan, 2026-11-29: block at card
+checkout, show no stock numbers on the shop). `cart_shortfall` is that check and
+the sentence the checkout shows. It names a count only for the product that is
+short, at the moment someone asks for more than exists. The stock endpoint
+above still returns no levels.
 """
-from core import stock
+from core import inventory, stock
 from core.price_sheets import US_ROWS
 
 WAREHOUSE = "us"
@@ -28,3 +35,24 @@ def us_on_sale() -> dict:
         on_sale = {s.upper() for s in available}
         skus = [s for s in us_skus if s in on_sale]
     return {"ok": True, "warehouse": WAREHOUSE, "gate": available is not None, "skus": skus}
+
+
+def cart_shortfall(lines: list[dict], display=None) -> str:
+    """'' when the cart fits what is left; otherwise the sentence the checkout shows.
+
+    `lines` are [{"sku", "vials"}] — a kit is 10 vials, and a label run's kits are
+    vials off the shelf too, so pass them as well. `display` turns a SKU into the
+    name the shop uses (default: the US price sheet's label). The card endpoint
+    raises it as a 409 with "You have not been charged." after it. Run it AFTER
+    the restocking check: like Lily's, it leaves "no lot on sale" to the gate.
+    """
+    short = inventory.shortfalls(lines, WAREHOUSE)
+    if not short:
+        return ""
+    if display is None:
+        labels = {row[0]: row[1] for row in US_ROWS}
+        display = lambda sku: labels.get(sku, sku)  # noqa: E731
+    each = "; ".join(f"{display(s['sku'])}: only {inventory.left_text(s['left'])} left"
+                     for s in short)
+    lower = "the quantity" if len(short) == 1 else "the quantities"
+    return f"Not enough stock — {each}. Please lower {lower} in your cart to check out."

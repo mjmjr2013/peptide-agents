@@ -266,6 +266,16 @@ class Settings:
     # Ops are emailed once when a product's counted vials at the US warehouse drop
     # to this many or fewer (20 = two kits). Email only — never WhatsApp.
     low_stock_vials: int = _env_int("LOW_STOCK_VIALS", 20)
+    # QUANTITY AT QUOTE TIME (HANDOFF §47, 2026-11-29). Before §47, Lily only
+    # checked that a released lot existed, so a buyer could be quoted and PAY
+    # for 3 kits with 1 left, and the payment set off the OVERSOLD email. Now
+    # an order for more vials than a product's counted US lots hold is refused
+    # at confirm/place with what is left, before any payment instructions go out
+    # (the card checkout makes the same check). Unpaid quotes hold nothing:
+    # Jordan's call, first to pay gets it. "off" turns only the quantity check
+    # off (the lot gate's yes/no stays on). It is an escape hatch if the check
+    # misbehaves. A wrong COUNT is fixed in Airtable (Lots.vials_remaining), not here.
+    stock_cap: bool = os.environ.get("STOCK_CAP", "on").strip().lower() not in ("0", "off", "false", "no")
 
     # An order still `awaiting` payment this many days after it was created is
     # expired (payment_status -> failed) by the payment watcher, unless it was

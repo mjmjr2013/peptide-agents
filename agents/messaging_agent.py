@@ -941,6 +941,45 @@ def _out_of_stock_reply(out: list[dict], warehouse: str) -> str:
             "is in stock, dear?")
 
 
+def _over_stock(items: list[dict], warehouse: str) -> list[dict]:
+    """Validated lines asking for more vials than the warehouse has left (HANDOFF §47).
+
+    The lot gate (_out_of_stock) only asks whether a released lot exists, so
+    before §47 a buyer could be quoted, and could PAY for, 3 kits with 1 kit
+    left. The payment then set off the OVERSOLD email. This asks the quantity
+    question with the same rule the payment-time count uses
+    (core.inventory.shortfalls). Lines of one SKU count together. A line's
+    vials are its `vials` if it has them, else kits x 10. Only US lots are
+    counted; China and uncounted lots have no limit. Run it AFTER _out_of_stock.
+    Returns [{sku, wanted, left, name}], in vials."""
+    from core import inventory
+    short = inventory.shortfalls(
+        [{"sku": i.get("sku"), "vials": inventory.vials_for_item(i)} for i in items], warehouse)
+    names: dict[str, str] = {}
+    for i in items:
+        names.setdefault((i.get("sku") or "").upper(), f"{i['product']} {i['spec']}".strip())
+    return [{**s, "name": names.get(s["sku"], s["sku"])} for s in short]
+
+
+def _over_stock_reply(short: list[dict], warehouse: str) -> str:
+    """Say plainly what is left and offer it. Not manual mode: this is stock, not
+    a question a human needs to settle. The buyer takes what is left (Lily then
+    re-confirms at the lower number) or changes the order."""
+    from core import inventory
+    gone = [s for s in short if s["left"] <= 0]
+    if gone:
+        # Emptied between the lot check and this one (a refresh in between): say
+        # it is out of stock, as the lot check would have.
+        return _out_of_stock_reply([{"product": s["name"], "spec": ""} for s in gone], warehouse)
+    if len(short) == 1:
+        s = short[0]
+        return (f"So sorry dear 🙏 we only have {inventory.left_text(s['left'])} of {s['name']} "
+                "left right now. Would you like to take what we have, dear?")
+    listed = "\n".join(f"• {s['name']} — {inventory.left_text(s['left'])}" for s in short)
+    return ("So sorry dear 🙏 we don't have enough for the whole order right now. Here is what "
+            f"we have left:\n{listed}\nWould you like to take what we have, dear?")
+
+
 def _shipping_fee(shipping: str, product_subtotal: float,
                   items: list[dict] | None = None,
                   warehouse: str = DEFAULT_WAREHOUSE,
@@ -2133,6 +2172,15 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
             print(f"[Stock] {phone}: refused out-of-stock line(s) at {warehouse}: "
                   + "; ".join(f"{i['sku']}" for i in _oos))
             return _out_of_stock_reply(_oos, warehouse)
+        # QUANTITY (HANDOFF §47): a lot is on sale, but are there enough vials in
+        # it? Same rule as the payment-time count, so nothing passes here that
+        # would be OVERSOLD if paid right now. Unpaid quotes hold nothing.
+        _short = _over_stock(items, warehouse)
+        if _short:
+            print(f"[Stock] {phone}: refused more than is left at {warehouse}: "
+                  + "; ".join(f"{s['sku']} wanted {s['wanted']} vials, {s['left']} left"
+                              for s in _short))
+            return _over_stock_reply(_short, warehouse)
         if corrected and items:
             # Lily named a price the sheet does not agree with. The order is
             # already built at the SHEET price — nothing unsafe can ship — but
@@ -2182,6 +2230,10 @@ def _handle_ordering(phone: str, conversation: list[dict], existing_lead: dict |
         if _oos:
             print(f"[Stock] out-of-stock line reached the place path for {phone}: {_oos!r}")
             return _out_of_stock_reply(_oos, warehouse)
+        _short = _over_stock(items, warehouse)
+        if _short:
+            print(f"[Stock] more than is left reached the place path for {phone}: {_short!r}")
+            return _over_stock_reply(_short, warehouse)
         if coin not in ("USDT", "BTC"):
             return "Almost there, dear! We accept both BTC and USDT — which would you prefer to use?"
         subtotal = round(sum(i["line_total"] for i in items), 2)

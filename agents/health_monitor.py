@@ -143,6 +143,13 @@ def check_stock() -> dict:
                         + ", ".join(inventory.status()["missing"] or ["(schema unreadable)"])
                         + ". Paid orders are not being counted off their lots. Create them with "
                           "python3 tools/add_stock_count_fields.py.")
+    # The quantity check (HANDOFF §47) is an escape hatch when off. Do not let it
+    # stay off unnoticed.
+    if not inventory.cap_enabled():
+        problems.append("The quantity check is OFF (STOCK_CAP=off in Railway): Lily and the "
+                        "card checkout will take an order for more than a product has left, "
+                        "and its payment will set off an OVERSOLD email. Delete STOCK_CAP in "
+                        "Railway to turn the check back on.")
     uncounted = [u for u in st.get("uncounted", []) if not inventory.is_test_lot(u["lot"])]
     if uncounted:
         problems.append("These US lots are on sale but NOT counted, so they will never sell out "

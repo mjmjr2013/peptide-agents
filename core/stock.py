@@ -32,6 +32,10 @@ The gate's share of that is one rule: a counted US lot at zero or below is
 never on sale, whatever its status says — so even a status write that failed
 cannot keep an empty lot selling. A lot with no count at all sells exactly as
 before, until a human sets it sold out.
+
+QUANTITY (HANDOFF §47, 2026-11-29). The gate also keeps the rows of its last
+good read (`lot_records`), so core.inventory.shortfalls can check an order's
+QUANTITY against the counts at quote time, using the same read and no extra API call.
 """
 from __future__ import annotations
 
@@ -64,6 +68,7 @@ _state: dict = {
     "lots": {},            # {"china": {"RT10": ["LOT-A", ...]}, "us": {...}}
     "rejected": [],        # released rows we refused to trust, with the reason
     "uncounted": [],       # released US lots on sale with no count (§46) — never sell out alone
+    "records": [],         # the raw Lots rows of the last good read — quantities (§47)
     "error": "",           # last read error, "" when the last read worked
 }
 
@@ -222,7 +227,8 @@ def _do_read(reader) -> None:
         print(f"[Stock] Lots table read FAILED: {e!r}")
         return
     with _lock:
-        _state.update(loaded_at=now, lots=lots, rejected=rejected, uncounted=uncounted, error="")
+        _state.update(loaded_at=now, lots=lots, rejected=rejected, uncounted=uncounted,
+                      records=list(records), error="")
     if rejected:
         print(f"[Stock] {len(rejected)} released lot row(s) ignored: "
               + "; ".join(f"{r['lot'] or '?'} ({r['reason']})" for r in rejected[:5]))
@@ -245,15 +251,30 @@ def apply_read(records: list[dict]) -> None:
         _read_lock.release()
 
 
-def _current() -> dict | None:
-    """The lot map to decide with, or None when the gate must fail closed."""
+def _current(key: str = "lots"):
+    """The lot map to decide with (or, with key="records", the rows it came
+    from), or None when the gate must fail closed."""
     refresh()
     with _lock:
         if not _state["loaded_at"]:
             return None
         if time.monotonic() - _state["loaded_at"] > STALE_OK_SECONDS:
             return None
-        return _state["lots"]
+        return _state[key]
+
+
+def lot_records() -> list[dict] | None:
+    """The Lots rows behind the gate's current decision (HANDOFF §47).
+
+    For core.inventory.shortfalls, which checks an order's QUANTITY by dry-running
+    the payment-time count against them. It uses the same read as the yes/no
+    decision, so a quote costs no API call, and it is refreshed by every paid
+    order's count (apply_read). None when the gate is off or has no usable read.
+    The gate then decides alone: everything is sellable, or nothing is."""
+    if not gate_enabled():
+        return None
+    rows = _current("records")
+    return None if rows is None else list(rows)
 
 
 def available_skus(warehouse: str) -> set[str] | None:
@@ -312,4 +333,5 @@ def status() -> dict:
 
 def _reset_for_tests() -> None:
     with _lock:
-        _state.update(loaded_at=0.0, tried_at=0.0, lots={}, rejected=[], uncounted=[], error="")
+        _state.update(loaded_at=0.0, tried_at=0.0, lots={}, rejected=[], uncounted=[],
+                      records=[], error="")

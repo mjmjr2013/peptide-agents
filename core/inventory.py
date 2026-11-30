@@ -52,6 +52,14 @@ nothing — the watcher passes the fields it already has. The sweep is one read 
 hour. A missing field turns counting off (checked once per process by asking
 for it on one record) rather than failing every write; STOCK_COUNT=off is the
 escape hatch.
+
+BEFORE THE SALE (HANDOFF §47, 2026-11-29). Counting at payment can only notice
+an oversell after the money has arrived. shortfalls() asks the same question at
+quote time — "if this order were paid now, would any line be SHORT?" — by
+running the very same plan() on the gate's current read of Lots. Lily (at
+confirm/place) and the card checkout refuse such an order and say what is left.
+Unpaid quotes hold nothing (Jordan's call, first to pay gets it), so the
+payment-time OVERSOLD email stays for the rare two-buyers-one-kit race.
 """
 import json
 import re
@@ -254,6 +262,63 @@ def plan(lines: list[dict], rows: list[dict]) -> dict:
     for sku, s in skus.items():
         s["after"] = sum(max(left[r["id"]], 0) for r in drawable(sku))
     return {"changes": changes, "lines": out, "skus": skus}
+
+
+# ── Before the sale: is there enough? (HANDOFF §47) ──────────────────────────
+
+def cap_enabled() -> bool:
+    return bool(getattr(settings, "stock_cap", True))
+
+
+def shortfalls(lines: list[dict], warehouse: str) -> list[dict]:
+    """The SKUs on an order that would be OVERSOLD if it were paid right now.
+
+    `lines` are [{"sku", "vials"}], any number per SKU. Lines of one SKU are
+    added up first, so two lines of RT10 cannot each pass against the same last
+    kit. The answer is a dry run of plan(), the same function the payment-time
+    count runs, against the gate's current read of Lots (stock.lot_records, so no
+    API call): a SKU is short when its released, counted US lots hold fewer vials
+    than the order wants. A released lot of it with NO count means no limit, as
+    at payment time.
+
+    Returns [{"sku", "wanted", "left"}] in vials, in order of first appearance.
+    Empty when nothing is short, and also for China (not counted), with
+    LOT_GATE=off (everything sells), with STOCK_CAP=off, and with no usable
+    read of Lots. The gate's yes/no check refuses everything in that last case,
+    so run the out-of-stock check FIRST.
+
+    Unpaid orders hold nothing (Jordan, 2026-11-29: first to pay gets it).
+    """
+    if stock.normalize_warehouse(warehouse) not in stock.COUNTED_WAREHOUSES or not cap_enabled():
+        return []
+    wanted: dict[str, int] = {}
+    for ln in lines or []:
+        sku = stock._text((ln or {}).get("sku")).upper()
+        vials = stock._number((ln or {}).get("vials"))
+        if sku and vials is not None and vials > 0:
+            wanted[sku] = wanted.get(sku, 0) + int(round(vials))
+    if not wanted:
+        return []
+    records = stock.lot_records()
+    if records is None:
+        return []
+    p = plan([{"sku": sku, "vials": n, "lots": []} for sku, n in wanted.items()],
+             lot_rows(records))
+    return [{"sku": ln["sku"], "wanted": ln["vials"], "left": ln["vials"] - ln["short"]}
+            for ln in p["lines"] if ln["short"] > 0]
+
+
+def left_text(vials: int) -> str:
+    """What is left, said the way a customer buys it: "3 kits", "1 kit",
+    "2 kits and 5 single vials", "5 single vials". Shared by Lily and the card
+    checkout so both say the same thing."""
+    kits, single = divmod(max(int(vials), 0), stock.KIT_VIALS)
+    parts = []
+    if kits:
+        parts.append(f"{kits} kit{'s' if kits != 1 else ''}")
+    if single:
+        parts.append(f"{single} single vial{'s' if single != 1 else ''}")
+    return " and ".join(parts) or "none"
 
 
 # ── What is written and said ─────────────────────────────────────────────────
