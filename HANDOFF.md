@@ -4,7 +4,7 @@ Paste this into a fresh Claude Code session (run from `~/peptide-agents`) to con
 It describes the live WhatsApp sales agent, the new order/payment/fulfillment system,
 how to deploy/debug, and what's outstanding. No secret tokens are stored here.
 
-**Last updated 2026-11-30. Read §50 FIRST — it is the newest** (the lab results page `/coa/`, the QR target on every vial, is now a normal page of the new site — dark, shared header and footer, list from the shop catalog, all "COA pending", no lab figures, still not behind the age gate; the old one-file export is gone from `static/`). **Then §49** (WhatsApp Lily takes single vials
+**Last updated 2026-12-09. Read §51 FIRST — it is the newest** (the street address is off the public website — footer and the four policy pages; ask Jordan before showing one again). **Then §50** (the lab results page `/coa/`, the QR target on every vial, is now a normal page of the new site — dark, shared header and footer, list from the shop catalog, all "COA pending", no lab figures, still not behind the age gate; the old one-file export is gone from `static/`). **Then §49** (WhatsApp Lily takes single vials
 from the US warehouse — `quantity_vials`, priced per vial, recorded as kits 0 + `Order Items.vials`;
 and WhatsApp finally switches to the US warehouse at all: from §31 to §49 every WhatsApp buyer was
 quoted from the China catalog; the US sheet's Wolverine label no longer resolves to BPC-157.
@@ -4160,3 +4160,17 @@ Vite input like every other page.
 - **No Railway deploy:** there is no backend change. Railway runs `57193e88` (§49), and an
   auto-deploy of these website and docs commits would change nothing.
 - **Main checkout suite** (with the uncommitted §36–38 label work present): 1925 passed, 6 skipped.
+
+## 51. Business address taken off the website (2026-12-09)
+
+Jordan: "remove the business address off from the website. We don't want it displayed publicly."
+The street address of Northline Group LLC was shown in two places, and both are gone:
+- **Footer** (`website/src/partials/footer.html`, so every page): the address line under
+  Contact. Chat with Lily, WhatsApp and the email address stay.
+- **Policy pages** (`terms.html`, `privacy.html`, `shipping.html`, `refunds.html`): the
+  Contact paragraph now reads "Northline Group LLC" and the email address only.
+
+Rebuilt `website/public/`; the build diff is exactly those lines. Do not put a street address
+back on any public page (or into schema.org / meta tags) without asking Jordan. The address
+still appears in older sections of this file and in old `.claude/worktrees/` copies; neither
+is published. No backend change, so Railway is not involved. Website tests: 71 passed.
