@@ -4174,3 +4174,13 @@ Rebuilt `website/public/`; the build diff is exactly those lines. Do not put a s
 back on any public page (or into schema.org / meta tags) without asking Jordan. The address
 still appears in older sections of this file and in old `.claude/worktrees/` copies; neither
 is published. No backend change, so Railway is not involved. Website tests: 71 passed.
+
+### Deployed (2026-12-09) — Jordan: "Commit and deploy"
+- **Site published** with `bash website/deploy.sh production`. The same build went first to the
+  preview (`7973d6f5.northline-87s.pages.dev`), checked page by page, then to production.
+- **Live checks:** `/`, `/terms.html`, `/privacy.html`, `/shipping.html`, `/refunds.html`, `/shop/`,
+  `/studio/`, `/wholesale/`, `/coa/`, `/order/` return 200 and the 404 page returns 404. None of
+  them contains the street, city or ZIP.
+- **Commit `e086ca9`** is on branch `site/remove-business-address`, NOT yet on `main` and not
+  pushed. Until it is merged, a production deploy from `main` would put the address back.
+- **No Railway deploy:** website-only change.
