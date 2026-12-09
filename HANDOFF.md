@@ -4181,6 +4181,6 @@ is published. No backend change, so Railway is not involved. Website tests: 71 p
 - **Live checks:** `/`, `/terms.html`, `/privacy.html`, `/shipping.html`, `/refunds.html`, `/shop/`,
   `/studio/`, `/wholesale/`, `/coa/`, `/order/` return 200 and the 404 page returns 404. None of
   them contains the street, city or ZIP.
-- **Commit `e086ca9`** is on branch `site/remove-business-address`, NOT yet on `main` and not
-  pushed. Until it is merged, a production deploy from `main` would put the address back.
+- **Commit `e086ca9`** is on `main` and pushed (fast-forward from branch
+  `site/remove-business-address`, on Jordan's "Merge and push").
 - **No Railway deploy:** website-only change.
